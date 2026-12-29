@@ -29,7 +29,7 @@ if [ ! -f "src-$V/.bethel-pronto" ]; then
   touch "src-$V/.bethel-pronto"
 fi
 
-flags="platform=macos target=editor production=yes debug_symbols=no accesskit=no metal=no lto=none vulkan_sdk_path=$B"
+flags="platform=macos target=editor production=yes debug_symbols=no accesskit=no metal=no lto=none angle=no vulkan_sdk_path=$B/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
 for a in x86_64 arm64; do
   echo "== $V $a $(date)"
   (cd "src-$V" && "$B/venv/bin/scons" $flags arch=$a -j2)
