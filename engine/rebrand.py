@@ -104,6 +104,18 @@ for name in ["Info.plist", "Info_arm64.plist", "Info_x86_64.plist"]:
     s = s.replace("GodotLG", "Bethel").replace("org.godotengine.godot<", "com.rabts.bethel<").replace("Godot Engine ", "Bethel ")
     write(plist, s)
 
+# 7b. modelos de Android, iOS e macOS: ícones, imagem de abertura e textos
+mobile = BRAND / "mobile"
+for asset in sorted(f for f in mobile.rglob("*") if f.is_file()):
+    dest = asset.relative_to(mobile).as_posix()
+    if (SRC / dest).exists():
+        copy(f"mobile/{dest}", dest)
+    elif "/mipmap" not in dest:
+        sys.exit(f"ERRO: arquivo de marca sumiu do fonte: {dest}")
+for strings in (SRC / "platform/android/java/lib/src/main/res").glob("values*/strings.xml"):
+    s = strings.read_text(encoding="utf-8")
+    put(strings, re.sub(r">[^<]*<", lambda m: re.sub(r"\bGodot Engine\b|\bGodot\b", "Bethel", m.group(0)), s))
+
 # 8. aberturas animadas (programa e jogos) no lugar da imagem estática
 def gd_string(text):
     '''Texto como constante do GDScript (mesmas regras de escape do JSON).'''

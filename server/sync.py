@@ -56,7 +56,8 @@ for channel, rel in (("stable", stable), ("preview", preview)):
         if name not in assets or name != pathlib.Path(name).name:
             continue
         dest = folder / name
-        if not dest.exists() or dest.stat().st_size != assets[name]["size"]:
+        mark = folder / f".{name}.sha256"   # soma do arquivo que está no disco
+        if not dest.exists() or dest.stat().st_size != assets[name]["size"] or not mark.exists() or mark.read_text() != digest:
             part = folder / (name + ".part")
             with get(assets[name]["browser_download_url"]) as src, open(part, "wb") as out:
                 shutil.copyfileobj(src, out)
@@ -69,7 +70,9 @@ for channel, rel in (("stable", stable), ("preview", preview)):
                 sys.exit(f"soma de verificação não confere: {name}")
             part.chmod(0o644)
             part.replace(dest)
-        files.append({"name": name, "url": f"/download/files/{version}/{name}", "size": dest.stat().st_size, "sha256": digest})
+            mark.write_text(digest)
+        # o "?v=" muda quando o conteúdo muda, para nenhum cache entregar o arquivo antigo
+        files.append({"name": name, "url": f"/download/files/{version}/{name}?v={digest[:12]}", "size": dest.stat().st_size, "sha256": digest})
     manifest[channel] = {"version": version, "date": rel["published_at"][:10], "files": files}
     # revisão da Bethel (mesma versão do motor, com melhorias nossas)
     if "BUILD" in assets:

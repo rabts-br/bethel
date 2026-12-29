@@ -80,6 +80,12 @@ jobs:
         if: matrix.target.name == 'web'
         uses: emscripten-core/setup-emsdk@v16
         with: { version: "6.0.12" }
+      - name: Acessibilidade e ANGLE
+        if: matrix.target.name != 'web'
+        shell: bash
+        run: |
+          cd src && python misc/scripts/install_accesskit.py
+          [ "${{ matrix.target.name }}" = "linux" ] || python misc/scripts/install_angle.py
       - name: Direct3D 12 (Windows)
         if: matrix.target.name == 'windows'
         shell: bash
@@ -91,10 +97,10 @@ jobs:
         shell: bash
         working-directory: src
         run: |
-          flags="platform=${{ matrix.target.platform }} production=yes debug_symbols=no accesskit=no"
+          flags="platform=${{ matrix.target.platform }} production=yes debug_symbols=no"
           # o runner do Linux não tem memória para otimização no link
           [ "${{ matrix.target.name }}" != "macos" ] && flags="$flags lto=none"
-          [ "${{ matrix.target.name }}" = "macos" ] && flags="$flags angle=no vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
+          [ "${{ matrix.target.name }}" = "macos" ] && flags="$flags vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
           [ "${{ matrix.target.variant }}" = "nothreads" ] && flags="$flags threads=no"
           case "${{ matrix.target.name }}-${{ matrix.target.kind }}" in
             macos-editor)
@@ -136,6 +142,7 @@ jobs:
     # publica o que ficou pronto, mesmo que alguma plataforma falhe
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.versions != '[]' }}
     runs-on: ubuntu-latest
+    concurrency: { group: "publicar-${{ matrix.version }}", cancel-in-progress: false }
     strategy:
       matrix:
         version: ${{ fromJSON(needs.detect.outputs.versions) }}
@@ -150,10 +157,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ matrix.version }}
         run: |
-          mkdir -p dist
-          if [ -d tpl ]; then bash engine/ci/templates.sh tpl dist "$V"; fi
-          [ -n "$(ls -A dist)" ] || { echo "nada para publicar"; exit 1; }
-          (cd dist && sha256sum * > SHA256SUMS)
           pre=""; case "$V" in *-stable) ;; *) pre="--prerelease" ;; esac
           gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "Bethel $V" --notes "Home of creation." $pre
-          gh release upload "v$V" dist/* --clobber
+          bash engine/ci/publish.sh "$V" dist tpl

@@ -1,0 +1,253 @@
+name: Modelos de exportação
+# Os modelos que o motor oferece além de Windows, Linux x64, Web e macOS: Android, iOS, visionOS,
+# Linux ARM/32 bits, Windows ARM/32 bits e Web com extensões. Entram no mesmo pacote do lançamento.
+on:
+  schedule:
+    - cron: "47 2-23/6 * * *"    # depois da compilação principal; só faz o que faltar
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão já lançada (ex.: 4.8-stable). Vazio = as mais novas."
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.v.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          list=$(python3 engine/ci/latest.py)
+          if [ -n "$WANTED" ]; then list=$(jq -cn --arg v "$WANTED" '[$v]'); fi
+          todo='[]'
+          for v in $(echo "$list" | jq -r '.[]'); do
+            # só em versão já lançada; no agendamento, só se os modelos ainda não entraram
+            assets=$(gh release view "v$v" --json assets --jq '.assets[].name' 2>/dev/null) || continue
+            if [ "${{ github.event_name }}" = schedule ] && grep -qx MODELOS <<<"$assets"; then continue; fi
+            todo=$(echo "$todo" | jq -c --arg v "$v" '. + [$v]')
+          done
+          echo "versions=$todo" >> "$GITHUB_OUTPUT"
+
+  android-libs:
+    needs: detect
+    if: needs.detect.outputs.versions != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+        arch: [arm64, arm32, x86_64, x86_32]
+        target: [template_release, template_debug]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Código-fonte + marca Bethel
+        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons
+      - name: Compilar
+        working-directory: src
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          python3 misc/scripts/install_swappy_android.py
+          scons platform=android target=${{ matrix.target }} arch=${{ matrix.arch }} production=yes debug_symbols=no lto=none -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.version }}--android-lib--${{ matrix.arch }}-${{ matrix.target }}
+          path: src/platform/android/java/lib/libs
+          retention-days: 3
+
+  android:
+    needs: [detect, android-libs]
+    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Código-fonte + marca Bethel
+        run: bash engine/ci/source.sh "${{ matrix.version }}"
+      - uses: actions/download-artifact@v4
+        with: { pattern: "${{ matrix.version }}--android-lib--*", path: src/platform/android/java/lib/libs, merge-multiple: true }
+      - name: Montar APKs e o projeto Gradle
+        working-directory: src/platform/android/java
+        run: |
+          # sem as oito bibliotecas o APK sairia sem algum processador
+          [ "$(find lib/libs -name libgodot_android.so | wc -l)" = 8 ] || { echo "faltam bibliotecas"; exit 1; }
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          ./gradlew generateGodotTemplates --no-daemon
+          mkdir "$GITHUB_WORKSPACE/tpl"
+          cp "$GITHUB_WORKSPACE"/src/bin/android_{debug.apk,release.apk,source.zip} "$GITHUB_WORKSPACE/tpl/"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.version }}--tpl--android", path: "tpl/*", retention-days: 3 }
+
+  publicar-android:
+    needs: [detect, android]
+    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+    runs-on: ubuntu-latest
+    concurrency: { group: "publicar-${{ matrix.version }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: "${{ matrix.version }}--tpl--android", path: tpl }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash engine/ci/publish.sh "${{ matrix.version }}" dist tpl
+
+  desktop:
+    needs: detect
+    if: needs.detect.outputs.versions != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+        t:
+          - { os: ubuntu-22.04-arm, name: linux-arm64 }
+          - { os: ubuntu-22.04, name: linux-arm32 }
+          - { os: ubuntu-22.04, name: linux-x86_32 }
+          - { os: windows-2022, name: windows-x86_32 }
+          - { os: windows-2022, name: windows-arm64 }
+          - { os: ubuntu-22.04, name: web-dlink }
+          - { os: ubuntu-22.04, name: web-dlink-nothreads }
+        target: [template_release, template_debug]
+    runs-on: ${{ matrix.t.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.x" }
+      - name: Código-fonte + marca Bethel
+        shell: bash
+        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons
+      - name: Dependências do Linux
+        if: startsWith(matrix.t.name, 'linux')
+        run: |
+          extra=""
+          [ "${{ matrix.t.name }}" = linux-x86_32 ] && extra="gcc-multilib g++-multilib"
+          [ "${{ matrix.t.name }}" = linux-arm32 ] && extra="gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf"
+          sudo apt-get update -qq && sudo apt-get install -y -qq pkg-config libx11-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev libudev-dev libxi-dev libxrandr-dev libwayland-dev libwayland-bin $extra
+      - name: Emscripten
+        if: startsWith(matrix.t.name, 'web')
+        uses: emscripten-core/setup-emsdk@v16
+        with: { version: "6.0.12" }
+      - name: Compilar e separar
+        shell: bash
+        working-directory: src
+        run: |
+          t=${{ matrix.target }}; d=${t#template_}; flags="target=$t production=yes debug_symbols=no lto=none"
+          mkdir "$GITHUB_WORKSPACE/tpl"; out="$GITHUB_WORKSPACE/tpl"
+          case "${{ matrix.t.name }}" in
+            linux-arm64)
+              python3 misc/scripts/install_accesskit.py
+              scons platform=linuxbsd arch=arm64 $flags -j4; cp bin/*.linuxbsd.$t.arm64 "$out/linux_$d.arm64"
+              cp thirdparty/icu4c/icudt_godot.dat "$out/" ;;
+            linux-x86_32)
+              scons platform=linuxbsd arch=x86_32 accesskit=no $flags -j4; cp bin/*.linuxbsd.$t.x86_32 "$out/linux_$d.x86_32" ;;
+            linux-arm32)
+              p=arm-linux-gnueabihf
+              scons platform=linuxbsd arch=arm32 accesskit=no CC=$p-gcc CXX=$p-g++ LINK=$p-g++ AR=$p-ar RANLIB=$p-ranlib $flags -j4
+              cp bin/*.linuxbsd.$t.arm32 "$out/linux_$d.arm32" ;;
+            windows-*)
+              a=${{ matrix.t.name }}; a=${a#windows-}
+              python misc/scripts/install_d3d12_sdk_windows.py; python misc/scripts/install_accesskit.py; python misc/scripts/install_angle.py
+              scons platform=windows arch=$a $flags -j4
+              cp bin/*.windows.$t.$a.exe "$out/windows_${d}_$a.exe"; cp bin/*.windows.$t.$a.console.exe "$out/windows_${d}_${a}_console.exe" ;;
+            web-dlink)
+              scons platform=web dlink_enabled=yes $flags -j4; cp bin/*.web.$t.*.zip "$out/web_dlink_$d.zip" ;;
+            web-dlink-nothreads)
+              scons platform=web dlink_enabled=yes threads=no $flags -j4; cp bin/*.web.$t.*.zip "$out/web_dlink_nothreads_$d.zip" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.version }}--tpl--${{ matrix.t.name }}-${{ matrix.target }}", path: "tpl/*", retention-days: 3 }
+
+  apple-libs:
+    needs: detect
+    if: needs.detect.outputs.versions != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+        platform: [ios, visionos]
+        target: [template_release, template_debug]
+    runs-on: macos-26-intel
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.x" }
+      - name: Código-fonte + marca Bethel
+        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons
+      - name: Vulkan
+        if: matrix.platform == 'ios'
+        run: curl -sSfL https://github.com/KhronosGroup/MoltenVK/releases/latest/download/MoltenVK-macos.tar | tar x
+      - name: Compilar
+        working-directory: src
+        run: |
+          flags="platform=${{ matrix.platform }} target=${{ matrix.target }} production=yes debug_symbols=no accesskit=no lto=none"
+          [ "${{ matrix.platform }}" = ios ] && flags="$flags vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
+          jobs=$(sysctl -n hw.ncpu)
+          scons $flags arch=arm64 -j$jobs
+          scons $flags arch=arm64 simulator=yes -j$jobs
+          if [ "${{ matrix.platform }}" = ios ]; then scons $flags arch=x86_64 simulator=yes -j$jobs; fi
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.version }}--apple-lib--${{ matrix.platform }}-${{ matrix.target }}", path: "src/bin/*.a", retention-days: 3 }
+
+  apple:
+    needs: [detect, apple-libs]
+    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+        platform: [ios, visionos]
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Código-fonte + marca Bethel
+        run: bash engine/ci/source.sh "${{ matrix.version }}"
+      - uses: actions/download-artifact@v4
+        with: { pattern: "${{ matrix.version }}--apple-lib--${{ matrix.platform }}-*", path: src/bin, merge-multiple: true }
+      - name: Vulkan
+        if: matrix.platform == 'ios'
+        run: curl -sSfL https://github.com/KhronosGroup/MoltenVK/releases/latest/download/MoltenVK-macos.tar | tar x
+      - name: Montar o projeto do Xcode
+        working-directory: src
+        run: |
+          ls bin/*.template_release.*.a bin/*.template_debug.*.a >/dev/null
+          python3 ../engine/ci/apple_bundle.py ${{ matrix.platform }} "$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
+          mkdir ../tpl; cp bin/godot_${{ matrix.platform }}.zip ../tpl/${{ matrix.platform }}.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.version }}--tpl--${{ matrix.platform }}", path: "tpl/*", retention-days: 3 }
+
+  publicar:
+    needs: [detect, publicar-android, desktop, apple]
+    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+    runs-on: ubuntu-latest
+    concurrency: { group: "publicar-${{ matrix.version }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "${{ matrix.version }}--tpl--*", path: tpl, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # o arquivo MODELOS diz o que já entrou, para o agendamento não repetir o trabalho
+          mkdir dist
+          if [ "$(ls tpl | grep -cE '^(android|ios|visionos)')" -ge 5 ]; then ls tpl > dist/MODELOS; fi
+          bash engine/ci/publish.sh "${{ matrix.version }}" dist tpl

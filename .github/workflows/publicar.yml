@@ -28,7 +28,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ inputs.version }}
         run: |
-          mkdir -p dist
-          bash engine/ci/templates.sh tpl dist "$V"
-          (cd dist && sha256sum * > SHA256SUMS)
-          gh release upload "v$V" dist/* --clobber
+          bash engine/ci/publish.sh "$V" dist tpl
