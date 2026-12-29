@@ -156,7 +156,7 @@ button.cta{border:0;font-size:16px}
 /* a história do personagem */
 .story{position:relative;height:540vh;background:var(--rbg)}
 .stick{--night-k:0;position:sticky;top:0;height:100vh;height:100svh;min-height:520px;overflow:hidden;background:radial-gradient(55% 55% at 68% 45%,rgba(120,110,255,.16),transparent 70%),var(--rbg);color:var(--rink)}
-.stick::before{content:"";position:absolute;inset:0;background:linear-gradient(#141047,#6b3f8f 70%,#ff8f8a);opacity:var(--night-k)}
+.stick::before{content:"";position:absolute;inset:0;background:linear-gradient(#10261a,#3d5a30);opacity:var(--night-k)}
 .stick.dark{color:#fff}
 #hero3d{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;opacity:0;transition:opacity .6s}
 .ready #hero3d{opacity:1}
@@ -207,3 +207,5 @@ button.cta{border:0;font-size:16px}
 .consoles p{font-size:12.5px;color:#a9a9b6;max-width:460px;margin:0 auto}
 @media(max-width:520px){.tiles svg{width:24px;height:24px}.light .tiles button{font-size:11px;padding:14px 2px 10px}}
 footer small{opacity:.7}
+
+.stick.dark .caps h2,.stick.dark .keys{text-shadow:0 2px 16px rgba(0,0,0,.75)}

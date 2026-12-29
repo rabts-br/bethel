@@ -1,6 +1,7 @@
 /* A história do personagem: nasce conforme a página rola, cai na fase e pode ser controlado. */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const story = $('#story'), stick = story.querySelector('.stick'), canvas = $('#hero3d');
@@ -22,8 +23,14 @@ async function start() {
   renderer.localClippingEnabled = true;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, .1, 200);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8880b8, 2.1));
-  const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(4, 8, 6); scene.add(key);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8880b8, 2.1); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(4, 8, 6); scene.add(key, key.target);
+  const shadows = !weak && !phone;
+  if (shadows) {
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0008;
+    Object.assign(key.shadow.camera, {left: -12, right: 12, top: 10, bottom: -6, near: 1, far: 30});
+  }
   const rim = new THREE.DirectionalLight(0x9c8cff, 1.8); rim.position.set(-6, 4, -5); scene.add(rim);
 
   const gltf = await new GLTFLoader().loadAsync('hero.glb');
@@ -52,6 +59,7 @@ async function start() {
     m.frustumCulled = false;
     const own = [m.material].flat().map(x => { const c = x.clone(); c.clippingPlanes = [planes.tex]; return c; });
     m.material = Array.isArray(m.material) ? own : own[0];
+    m.castShadow = true;
     layer.tex.push(m); layer.clay.push(twin(m, clayMat)); layer.wire.push(twin(m, wireMat));
   }
 
@@ -134,37 +142,82 @@ async function start() {
   disc.position.y = -.12; stage.add(disc);
   const grid = new THREE.GridHelper(14, 28, 0x8a7dff, 0xcfcbe6); grid.position.y = -.25; grid.material.transparent = true; grid.material.opacity = .45; stage.add(grid);
 
-  /* a fase do jogo */
+  /* a fase: trilha na floresta, com céu fotografado em 360° e objetos do Poly Haven (CC0) */
   const world = new THREE.Group(); scene.add(world);
-  const mat = (color, extra) => new THREE.MeshStandardMaterial({color, roughness: .8, flatShading: true, ...extra});
-  const box = (w, h, d, m, x, y, z, parent = world) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); parent.add(o); return o; };
-  box(LEVEL + 40, 12, 5, mat(0x2a2262), LEVEL / 2, -6.02, 0);
-  box(LEVEL + 40, .18, 5.05, mat(0x39c98a), LEVEL / 2, -.07, 0);
-  for (let x = -8; x < LEVEL + 12; x += 3) box(1.4, .5, .08, mat(0x3b318a), x, -1, 2.56);
-  const hillGeo = new THREE.ConeGeometry(1, 1, 5);
-  [[-11, 0x3a2d86, 3.6, 8], [-22, 0x231b5c, 7, 12]].forEach(([z, color, h, w], row) => {
-    const m = mat(color);
-    for (let x = -22 + row * 4; x < LEVEL + 30; x += w * .8) {
-      const hill = new THREE.Mesh(hillGeo, m), k = .65 + Math.abs(Math.sin(x * 2.7)) * .55;
-      hill.scale.set(w / 1.5, h * k, w / 2); hill.position.set(x, h * k / 2 - 1.5, z); world.add(hill);
-    }
-  });
   const JUMPS = [{x: 8, h: 2.1}, {x: 17, h: 2.7, flip: true}];
-  box(1.1, 1, 1.6, mat(0xff3d7f), 8, .5, 0);
-  box(.5, 1.5, 1.6, mat(0xff3d7f), 17, .75, 0);
   const FOES = [{x: 23, anim: 'punchR'}, {x: 27.5, anim: 'punchL'}, {x: 32, anim: 'kick'}];
-  FOES.forEach(f => {
-    const g = new THREE.Group(); g.position.set(f.x, 0, 0); world.add(g); f.g = g; f.down = 0;
-    box(.8, .9, .8, mat(0x8b7bff), 0, .75, 0, g);
-    box(.16, .2, .05, mat(0xffffff, {emissive: 0xffffff}), -.3, .9, .42, g); box(.16, .2, .05, mat(0xffffff, {emissive: 0xffffff}), -.02, .9, .42, g);
-    box(.22, .3, .22, mat(0x4b3fb0), -.2, .15, 0, g); box(.22, .3, .22, mat(0x4b3fb0), .2, .15, 0, g);
-  });
-  const coinGeo = new THREE.CylinderGeometry(.26, .26, .08, 20).rotateX(Math.PI / 2), coinMat = mat(0xffd23f, {emissive: 0x8a6400, metalness: .5, roughness: .3});
+  FOES.forEach(f => { f.g = new THREE.Group(); f.g.position.set(f.x, 0, 0); world.add(f.g); f.down = 0; });
+  const coinGeo = new THREE.CylinderGeometry(.26, .26, .07, 24).rotateX(Math.PI / 2);
+  const coinMat = new THREE.MeshStandardMaterial({color: 0xffcc33, emissive: 0xa87400, metalness: .7, roughness: .25});
   const coins = [[4, .9], [5, .9], [6, .9], [7.2, 2.6], [8, 2.9], [8.8, 2.6], [12, .9], [13, .9], [16, 3.2], [17, 3.6], [18, 3.2], [36, .9], [37, .9], [38, .9]].map(([x, y]) => {
     const m = new THREE.Mesh(coinGeo, coinMat); m.position.set(x, y, 0); world.add(m); return {m, x, y};
   });
-  box(.12, 3.2, .12, mat(0xffffff), LEVEL, 1.6, -.6);
-  box(1.3, .8, .06, mat(0xffd23f), LEVEL + .7, 2.8, -.6);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 32), new THREE.MeshBasicMaterial({side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false}));
+  sky.rotation.y = 2.2; sky.renderOrder = -1; sky.visible = false; scene.add(sky);
+  let lid = null;
+
+  async function forest() {
+    const tl = new THREE.TextureLoader(), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const tex = async (f, color) => { const t = await tl.loadAsync('env/' + f); if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    tex(phone || weak ? 'sky-s.jpg' : 'sky.jpg', true).then(t => {
+      sky.material.map = t; sky.material.needsUpdate = true;
+      const around = t.clone(); around.mapping = THREE.EquirectangularReflectionMapping; scene.environment = around;
+    });
+
+    /* chão de terra e folhas, sumindo ao fundo dentro da floresta */
+    const W = LEVEL + 60, D = 28;
+    const [diff, nor] = await Promise.all([tex('ground_diff.jpg', true), tex('ground_nor.jpg')]);
+    [diff, nor].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 4, D / 4); });
+    const fade = document.createElement('canvas'); fade.width = 4; fade.height = 128;
+    const fx = fade.getContext('2d'), g = fx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#000'); g.addColorStop(.18, '#fff'); fx.fillStyle = g; fx.fillRect(0, 0, 4, 128);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({map: diff, normalMap: nor, alphaMap: new THREE.CanvasTexture(fade), transparent: true, roughness: .95, color: 0xd9d2c4}));
+    ground.position.set(LEVEL / 2, 0, 5); ground.receiveShadow = true; world.add(ground);
+
+    const load = async n => (await gl.loadAsync(`env/${n}.glb`)).scene;
+    const variants = scene0 => { const list = []; scene0.updateMatrixWorld(true); scene0.traverse(o => { if (o.isMesh) list.push(o); }); return list; };
+    /* encaixa o objeto: altura pedida, base no chão, centrado em x/z */
+    const fit = (source, h, x, z, turnY = 0, parent = world) => {
+      const o = source.clone(true); o.position.set(0, 0, 0);
+      const wrap = new THREE.Group(); wrap.add(o); wrap.updateMatrixWorld(true);
+      let b = new THREE.Box3().setFromObject(wrap, true);
+      const c = b.getCenter(new THREE.Vector3()), k = h / (b.max.y - b.min.y);
+      o.position.set(-c.x, -b.min.y, -c.z);
+      wrap.scale.setScalar(k); wrap.rotation.y = turnY; wrap.position.set(x, 0, z);
+      wrap.traverse(m => { if (m.isMesh) { m.castShadow = shadows; m.receiveShadow = true; } });
+      parent.add(wrap); return wrap;
+    };
+    let seed = 7; const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = seed * 16807 % 2147483647) / 2147483647);
+    const many = weak || phone ? .55 : 1;
+    const scatter = (list, count, h, z) => { for (let i = 0; i < count * many; i++) {
+      const o = fit(list[i % list.length], rnd(...h), rnd(-10, LEVEL + 12), rnd(...z), rnd(0, 6.28));
+      o.traverse(m => m.castShadow = false);
+    } };
+    const leafy = s0 => { s0.traverse(o => { if (o.isMesh) Object.assign(o.material, {transparent: false, alphaTest: .45, side: THREE.DoubleSide}); }); return variants(s0); };
+
+    load('fern_02').then(s0 => { const v = leafy(s0); scatter(v, 46, [.5, 1.25], [-7.5, -1.7]); scatter(v, 8, [.35, .6], [2.6, 4.2]); });
+    load('grass_medium_01').then(s0 => { const v = leafy(s0); scatter(v, 70, [.2, .55], [-6, -1.1]); scatter(v, 34, [.15, .35], [1.3, 4.5]); });
+    load('rock_moss_set_01').then(s0 => { const v = variants(s0); fit(v[1], 1.05, 8, 0, 1.2); scatter(v, 16, [.5, 1.7], [-7, -2.8]); scatter(v, 7, [.18, .4], [2.4, 4]); });
+    load('dead_tree_trunk_02').then(s0 => {
+      fit(s0, 1.1, 30, -4.2, .4); fit(s0, .9, 12, -3.6, 2.2);
+    });
+    load('tree_stump_01').then(s0 => { fit(s0, 1.45, 17, 0, .6); fit(s0, 1.1, 2, -4, 2); });
+    load('barrel').then(s0 => FOES.forEach((f, i) => { const c = fit(s0, 1.15, 0, 0, i * 1.7, f.g); c.position.x = 0; }));
+    load('treasure_chest').then(s0 => {
+      const chest = fit(s0, 1.15, LEVEL + 1.3, -.2, -.9);
+      const top = chest.getObjectByName('treasure_chest_lid'); if (!top) return;
+      /* dobradiça na borda de trás da caixa, na altura da boca */
+      const base = chest.getObjectByName('treasure_chest_bottom'), inner = chest.children[0];
+      chest.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(base, true).applyMatrix4(inner.matrixWorld.clone().invert());
+      /* a caixa está girada no mundo: a medida é feita com o giro desligado */
+      const turn = chest.rotation.y; chest.rotation.y = 0; chest.updateMatrixWorld(true);
+      bb.setFromObject(base, true).applyMatrix4(inner.matrixWorld.clone().invert());
+      lid = new THREE.Group(); lid.position.set((bb.min.x + bb.max.x) / 2, bb.max.y, bb.min.z); inner.add(lid); lid.updateMatrixWorld(true); lid.attach(top);
+      chest.rotation.y = turn;
+    });
+  }
 
   /* estado */
   let p = 0, shown = 0, manual = false, x = 0, y = 0, vy = 0, face = 0, attack = 0, flipT = 0, combo = 0, got = 0, phase = '';
@@ -336,6 +389,13 @@ async function start() {
     const night = span(s, AT.fall, AT.fall + .06);
     stick.style.setProperty('--night-k', night.toFixed(3));
     stick.classList.toggle('dark', night > .5);
+    sky.visible = night > 0 && !!sky.material.map; sky.material.opacity = night;
+    /* no estúdio a luz é neutra; na floresta vira sol filtrado, com a luz do próprio céu */
+    scene.environmentIntensity = night * .9;
+    hemi.intensity = 2.1 - night * 1.5;
+    key.color.setRGB(1, 1 - night * .08, 1 - night * .22); key.intensity = 2 + night * .9;
+    key.position.set(hero.position.x + 4, hero.position.y + 9, 6); key.target.position.copy(hero.position);
+    if (lid) lid.rotation.x = damp(lid.rotation.x, s > AT.play && x > LEVEL - 1.2 ? -1.35 : 0, 5, dt || 1);
 
     /* câmera */
     const fov = tall ? 42 : 34;
@@ -350,11 +410,12 @@ async function start() {
       cam.set(x + side + lead * k2, hero.position.y * .7 + 3 + k2 * .4, THREE.MathUtils.lerp(9, tall ? 17 : 12.5, k2));
       tgt.set(x + side + lead * k2, hero.position.y * .8 + (tall ? 1.4 : 1.6), 0);
     }
-    camera.position.copy(cam); camera.lookAt(tgt);
+    camera.position.copy(cam); camera.lookAt(tgt); sky.position.copy(cam);
     renderer.render(scene, camera);
   }
 
   window.loop(canvas, frame);
+  forest().catch(e => console.warn('cenário indisponível', e));
   story.classList.add('ready');
 }
 
