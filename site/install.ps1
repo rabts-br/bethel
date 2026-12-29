@@ -1,8 +1,9 @@
-# Bethel portátil para agentes e automação (Windows). Sem administrador, sem instalar, sem abrir janela.
+# Bethel portatil para agentes e automacao (Windows). Sem administrador, sem instalar, sem abrir janela.
 # Uso:  irm https://bethel.rabts.com/install.ps1 | iex
-# Com opções:  & ([scriptblock]::Create((irm https://bethel.rabts.com/install.ps1))) -Dir .\bethel -Templates
+# Com opcoes:  & ([scriptblock]::Create((irm https://bethel.rabts.com/install.ps1))) -Dir .\bethel -Templates
 param([string]$Dir = ".\bethel", [switch]$Templates, [switch]$Preview)
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8   # caminhos com acento chegam certos a quem le a saida
 $ProgressPreference = "SilentlyContinue"   # a barra de progresso deixa o download muito lento
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $site = "https://bethel.rabts.com"
@@ -13,7 +14,7 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 try {
   function Get-BethelFile($suffix, $out) {
     $f = $release.files | Where-Object { $_.name.EndsWith($suffix) } | Select-Object -First 1
-    if (-not $f) { throw "arquivo não publicado: $suffix" }
+    if (-not $f) { throw "arquivo nao publicado: $suffix" }
     Invoke-WebRequest "$site$($f.url)" -OutFile $out -UseBasicParsing
     if ((Get-FileHash $out -Algorithm SHA256).Hash -ne $f.sha256) { throw "arquivo corrompido: $($f.name)" }
   }
@@ -22,7 +23,7 @@ try {
   New-Item -ItemType Directory -Force $Dir | Out-Null
   $Dir = (Resolve-Path $Dir).Path
   Expand-Archive "$tmp\pkg.zip" -DestinationPath $Dir -Force
-  New-Item -ItemType File -Force "$Dir\_sc_" | Out-Null   # modo portátil
+  New-Item -ItemType File -Force "$Dir\_sc_" | Out-Null   # modo portatil
   if ($Templates) {
     Get-BethelFile "export-templates.tpz" "$tmp\templates.zip"
     Expand-Archive "$tmp\templates.zip" -DestinationPath "$tmp\t" -Force
@@ -30,7 +31,7 @@ try {
     New-Item -ItemType Directory -Force $target | Out-Null
     Copy-Item "$tmp\t\templates\*" $target -Recurse -Force
   }
-  Write-Host "Pronto. Executável (use o _console para ler a saída):"
+  Write-Host "Pronto. Executavel (use o _console para ler a saida):"
   Write-Output "$Dir\Bethel_console.exe"
 } finally {
   Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
