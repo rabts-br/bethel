@@ -12,7 +12,7 @@
 <header><a class="brand" href="../"><img src="../bethel-icon.svg" alt="">bethel</a>
 <div class="links"><a href="../loja/">Loja</a><a href="../agentes/" aria-current=page>Agentes</a><a href="../docs/">Documentação</a><a class="dl" href="../download/">Baixar</a></div></header>
 <div class="grid">
-<nav><a href="#1-obter-a-versao-portatil-um-comando">Obter a versão portátil</a><a href="#2-criar-um-jogo">Criar um jogo</a><a href="#3-comandos-bethel-caminho-impresso-no-passo-1">Comandos</a><a href="#4-testar-o-jogo-ver-a-tela-e-conferir-o-resultado">Testar o jogo</a><a href="#5-exportar-para-web">Exportar para Web</a><a href="#6-conector-mcp-embutido-sem-node">Conector MCP</a><a href="#abertura-made-with-bethel">Abertura &quot;made with bethel&quot;</a></nav>
+<nav><a href="#1-obter-a-versao-portatil-um-comando">Obter a versão portátil</a><a href="#2-criar-um-jogo">Criar um jogo</a><a href="#3-comandos-bethel-caminho-impresso-no-passo-1">Comandos</a><a href="#4-testar-o-jogo-ver-a-tela-e-conferir-o-resultado">Testar o jogo</a><a href="#5-exportar-para-web">Exportar para Web</a><a href="#6-exportar-para-android-apk">Exportar para Android</a><a href="#7-conector-mcp-embutido-sem-node">Conector MCP</a><a href="#abertura-made-with-bethel">Abertura &quot;made with bethel&quot;</a></nav>
 <main>
 <div class="hero"><h1>Feita para <em>agentes</em></h1>
 <p class="lead">Sua IA baixa, cria, joga e confere o jogo sozinha. Esta página é o passo a passo que ela segue; <a href="/llms.txt">em texto puro aqui</a>.</p></div>
@@ -122,9 +122,47 @@ export_path=&quot;&quot;
 [preset.0.options]
 variant/thread_support=false
 </pre>
-<p>Plataformas com modelo publicado: &quot;Web&quot;, &quot;Windows Desktop&quot;, &quot;Linux&quot;.</p>
 <p>Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.</p>
-<h2 id="6-conector-mcp-embutido-sem-node">6. Conector MCP (embutido, sem Node)</h2>
+<h2 id="6-exportar-para-android-apk">6. Exportar para Android (APK)</h2>
+<p>Precisa de: JDK 17 (a versão certa; defina JAVA_HOME), Android SDK com os pacotes</p>
+<p>&quot;platform-tools&quot;, &quot;build-tools;36.1.0&quot; e &quot;platforms;android-36&quot; (defina ANDROID_HOME) e os</p>
+<p>modelos de exportação (passo 1, <code>--templates</code> / <code>-Templates</code>; quem já tinha baixa de novo).</p>
+<p>Em project.godot:</p>
+<pre>
+[rendering]
+textures/vram_compression/import_etc2_astc=true
+</pre>
+<p>export_presets.cfg:</p>
+<pre>
+[preset.0]
+name=&quot;Android&quot;
+platform=&quot;Android&quot;
+runnable=true
+export_filter=&quot;all_resources&quot;
+include_filter=&quot;&quot;
+exclude_filter=&quot;&quot;
+export_path=&quot;&quot;
+
+[preset.0.options]
+package/unique_name=&quot;com.exemplo.meujogo&quot;
+architectures/arm64-v8a=true
+</pre>
+<p>Chave de teste (uma vez), se ainda não houver:</p>
+<pre>
+keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -dname &quot;CN=Android Debug,O=Android,C=US&quot; -keyalg RSA -validity 10000
+</pre>
+<p>Gerar:</p>
+<pre>
+BETHEL --headless --path ./jogo --import
+BETHEL --headless --path ./jogo --export-debug &quot;Android&quot; ../saida/jogo.apk
+</pre>
+<p>Variáveis que evitam mexer nas preferências do editor:</p>
+<pre>
+GODOT_ANDROID_KEYSTORE_DEBUG_PATH, GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey,
+GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+</pre>
+<p>Para a Play Store, use --export-release com a sua própria chave (variáveis ..._RELEASE_...).</p>
+<h2 id="7-conector-mcp-embutido-sem-node">7. Conector MCP (embutido, sem Node)</h2>
 <pre>
 claude mcp add bethel -- BETHEL --bethel-mcp /caminho/do/jogo
 </pre>

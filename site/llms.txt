@@ -112,10 +112,45 @@ export_presets.cfg na raiz do projeto:
     [preset.0.options]
     variant/thread_support=false
 
-Plataformas com modelo publicado: "Web", "Windows Desktop", "Linux".
 Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.
 
-## 6. Conector MCP (embutido, sem Node)
+## 6. Exportar para Android (APK)
+
+Precisa de: JDK 17 (a versão certa; defina JAVA_HOME), Android SDK com os pacotes
+"platform-tools", "build-tools;36.1.0" e "platforms;android-36" (defina ANDROID_HOME) e os
+modelos de exportação (passo 1, `--templates` / `-Templates`; quem já tinha baixa de novo).
+
+Em project.godot:
+    [rendering]
+    textures/vram_compression/import_etc2_astc=true
+
+export_presets.cfg:
+    [preset.0]
+    name="Android"
+    platform="Android"
+    runnable=true
+    export_filter="all_resources"
+    include_filter=""
+    exclude_filter=""
+    export_path=""
+
+    [preset.0.options]
+    package/unique_name="com.exemplo.meujogo"
+    architectures/arm64-v8a=true
+
+Chave de teste (uma vez), se ainda não houver:
+    keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
+
+Gerar:
+    BETHEL --headless --path ./jogo --import
+    BETHEL --headless --path ./jogo --export-debug "Android" ../saida/jogo.apk
+
+Variáveis que evitam mexer nas preferências do editor:
+    GODOT_ANDROID_KEYSTORE_DEBUG_PATH, GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey,
+    GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+Para a Play Store, use --export-release com a sua própria chave (variáveis ..._RELEASE_...).
+
+## 7. Conector MCP (embutido, sem Node)
 
     claude mcp add bethel -- BETHEL --bethel-mcp /caminho/do/jogo
 
