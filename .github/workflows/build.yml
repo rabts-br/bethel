@@ -1,0 +1,153 @@
+name: Compilar Bethel
+on:
+  schedule:
+    - cron: "17 */6 * * *"      # procura versão nova quatro vezes por dia
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão (ex.: 4.8-stable). Vazio = as mais novas."
+        required: false
+  push:
+    paths: ["engine/**", "brand/**", ".github/workflows/build.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.v.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          list=$(python3 engine/ci/latest.py)
+          if [ -n "$WANTED" ]; then list=$(jq -cn --arg v "$WANTED" '[$v]'); fi
+          todo='[]'
+          for v in $(echo "$list" | jq -r '.[]'); do
+            # só compila o que ainda não foi lançado (ou quando a marca mudou)
+            if [ "${{ github.event_name }}" != "schedule" ] || ! gh release view "v$v" >/dev/null 2>&1; then
+              todo=$(echo "$todo" | jq -c --arg v "$v" '. + [$v]')
+            fi
+          done
+          echo "versions=$todo" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.versions != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+        target:
+          - { os: ubuntu-22.04, platform: linuxbsd, name: linux, kind: editor }
+          - { os: ubuntu-22.04, platform: linuxbsd, name: linux, kind: template_release }
+          - { os: ubuntu-22.04, platform: linuxbsd, name: linux, kind: template_debug }
+          - { os: windows-2022, platform: windows, name: windows, kind: editor }
+          - { os: windows-2022, platform: windows, name: windows, kind: template_release }
+          - { os: windows-2022, platform: windows, name: windows, kind: template_debug }
+          - { os: macos-26, platform: macos, name: macos, kind: editor }
+          - { os: macos-26, platform: macos, name: macos, kind: templates }
+          - { os: ubuntu-22.04, platform: web, name: web, kind: template_release }
+          - { os: ubuntu-22.04, platform: web, name: web, kind: template_debug }
+          - { os: ubuntu-22.04, platform: web, name: web, kind: template_release, variant: nothreads }
+          - { os: ubuntu-22.04, platform: web, name: web, kind: template_debug, variant: nothreads }
+    runs-on: ${{ matrix.target.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.x" }
+      - name: Código-fonte + marca Bethel
+        shell: bash
+        run: |
+          git clone -q --depth 1 --branch "${{ matrix.version }}" https://github.com/godotengine/godot.git src \
+            || git clone -q --depth 1 --branch "${{ matrix.version }}" https://github.com/godotengine/godot-builds.git src
+          python engine/rebrand.py src
+          pip install -q scons zstandard
+      - name: Dependências do Linux
+        if: matrix.target.name == 'linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq pkg-config libx11-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev libudev-dev libxi-dev libxrandr-dev libwayland-dev libwayland-bin
+      - name: Emscripten
+        if: matrix.target.name == 'web'
+        uses: emscripten-core/setup-emsdk@v16
+        with: { version: "6.0.12" }
+      - name: Direct3D 12 (Windows)
+        if: matrix.target.name == 'windows'
+        shell: bash
+        run: cd src && python misc/scripts/install_d3d12_sdk_windows.py
+      - name: Vulkan (macOS)
+        if: matrix.target.name == 'macos'
+        run: cd src && sh misc/scripts/install_vulkan_sdk_macos.sh
+      - name: Compilar
+        shell: bash
+        working-directory: src
+        run: |
+          flags="platform=${{ matrix.target.platform }} production=yes debug_symbols=no accesskit=no"
+          # o runner do Linux não tem memória para otimização no link
+          [ "${{ matrix.target.name }}" != "macos" ] && flags="$flags lto=none"
+          [ "${{ matrix.target.variant }}" = "nothreads" ] && flags="$flags threads=no"
+          case "${{ matrix.target.name }}-${{ matrix.target.kind }}" in
+            macos-editor)
+              for a in x86_64 arm64; do scons $flags target=editor arch=$a -j3; done ;;
+            macos-templates)
+              for t in template_release template_debug; do
+                for a in x86_64 arm64; do scons $flags target=$t arch=$a -j3; done
+              done
+              scons $flags target=template_release arch=arm64 generate_bundle=yes -j3 ;;
+            *)
+              scons $flags target=${{ matrix.target.kind }} -j4 ;;
+          esac
+      - name: Empacotar editor
+        if: matrix.target.kind == 'editor'
+        shell: bash
+        run: |
+          [ "${{ matrix.target.name }}" = "windows" ] && choco install -y --no-progress nsis >/dev/null && export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          bash engine/ci/package.sh ${{ matrix.target.name }} src dist "${{ matrix.version }}"
+      - name: Separar modelos de exportação
+        if: matrix.target.kind != 'editor'
+        shell: bash
+        run: |
+          mkdir tpl; b=src/bin; k=${{ matrix.target.kind }}; d=${k#template_}
+          case "${{ matrix.target.name }}" in
+            linux)   cp $b/*.linuxbsd.$k.x86_64 tpl/linux_$d.x86_64 ;;
+            windows) cp $b/*.windows.$k.x86_64.exe tpl/windows_${d}_x86_64.exe
+                     cp $b/*.windows.$k.x86_64.console.exe tpl/windows_${d}_x86_64_console.exe || true ;;
+            web)     v="${{ matrix.target.variant }}"; cp $b/*.web.$k.*.zip "tpl/web_${v:+${v}_}$d.zip" ;;
+            macos)   cp $b/godot_macos.zip tpl/macos.zip 2>/dev/null || cp $b/*macos*.zip tpl/macos.zip ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.version }}--${{ matrix.target.kind == 'editor' && 'dist' || 'tpl' }}--${{ matrix.target.name }}-${{ matrix.target.kind }}${{ matrix.target.variant }}
+          path: ${{ matrix.target.kind == 'editor' && 'dist/*' || 'tpl/*' }}
+          retention-days: 3
+
+  release:
+    needs: [detect, build]
+    # publica o que ficou pronto, mesmo que alguma plataforma falhe
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.versions != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "${{ matrix.version }}--dist--*", path: dist, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "${{ matrix.version }}--tpl--*", path: tpl, merge-multiple: true }
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ matrix.version }}
+        run: |
+          mkdir -p dist
+          if [ -d tpl ]; then bash engine/ci/templates.sh tpl dist "$V"; fi
+          [ -n "$(ls -A dist)" ] || { echo "nada para publicar"; exit 1; }
+          (cd dist && sha256sum * > SHA256SUMS)
+          pre=""; case "$V" in *-stable) ;; *) pre="--prerelease" ;; esac
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --title "Bethel $V" --notes "Home of creation." $pre
+          gh release upload "v$V" dist/* --clobber
