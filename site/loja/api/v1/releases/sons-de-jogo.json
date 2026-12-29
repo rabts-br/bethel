@@ -1,0 +1,11 @@
+[
+ {
+  "download_url": "https://bethel.rabts.com/loja/files/sons-de-jogo-1.0.zip",
+  "version": "1.0",
+  "stable": true,
+  "min_godot_version": "4.8",
+  "max_godot_version": null,
+  "changes_bbcode": "",
+  "sha256": "803c8e3f38b062c8fd7f111a51274454a73ece6c4cd55a6e32f655e02a23395c"
+ }
+]

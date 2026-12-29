@@ -1,0 +1,14 @@
+{
+ "plataforma": {
+  "title": "Plataforma",
+  "description": "Correr, pular e pegar estrelas. Teclado e toque."
+ },
+ "corrida": {
+  "title": "Corrida",
+  "description": "Desviar do trânsito em uma pista que acelera. Teclado e toque."
+ },
+ "aventura": {
+  "title": "Aventura vista de cima",
+  "description": "Explorar, pegar a chave e abrir a porta. Teclado e toque."
+ }
+}

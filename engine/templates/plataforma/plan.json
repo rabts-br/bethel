@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "wait": 20
+  },
+  {
+   "shot": "inicio"
+  },
+  {
+   "press": "ui_right"
+  },
+  {
+   "wait": 30
+  },
+  {
+   "release": "ui_right"
+  },
+  {
+   "tap": "ui_accept"
+  },
+  {
+   "wait": 20
+  },
+  {
+   "shot": "pulo"
+  },
+  {
+   "expect": {
+    "node": ".",
+    "property": "pontos",
+    "greater_than": 0
+   }
+  },
+  {
+   "expect": {
+    "node": "Heroi",
+    "property": "position:x",
+    "greater_than": 100
+   }
+  }
+ ]
+}

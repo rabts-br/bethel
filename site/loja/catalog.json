@@ -1,0 +1,62 @@
+[
+ {
+  "slug": "plataforma",
+  "type": "template",
+  "title": "Plataforma",
+  "description": "Correr, pular e pegar estrelas. Teclado e toque.",
+  "version": "1.0",
+  "file_url": "https://bethel.rabts.com/loja/files/plataforma-1.0.zip",
+  "size": 2536,
+  "sha256": "fdca36df16c252f372a8acd3d856f8cd45b810242cc91b0dea1b90a789d8ba53",
+  "license": "CC0-1.0",
+  "thumbnail": "https://bethel.rabts.com/loja/img/plataforma.png"
+ },
+ {
+  "slug": "corrida",
+  "type": "template",
+  "title": "Corrida",
+  "description": "Desviar do trânsito em uma pista que acelera. Teclado e toque.",
+  "version": "1.0",
+  "file_url": "https://bethel.rabts.com/loja/files/corrida-1.0.zip",
+  "size": 2500,
+  "sha256": "3a63e9d71b1479fc8be89f04f463f45827e49bb2ab615ac944c13c4f479018d7",
+  "license": "CC0-1.0",
+  "thumbnail": "https://bethel.rabts.com/loja/img/corrida.png"
+ },
+ {
+  "slug": "aventura",
+  "type": "template",
+  "title": "Aventura vista de cima",
+  "description": "Explorar, pegar a chave e abrir a porta. Teclado e toque.",
+  "version": "1.0",
+  "file_url": "https://bethel.rabts.com/loja/files/aventura-1.0.zip",
+  "size": 2478,
+  "sha256": "6e2db4e868c1de2dbff8c2dbe29f99079cf3019b0f95cdbecb7e1f93e8b11f0f",
+  "license": "CC0-1.0",
+  "thumbnail": "https://bethel.rabts.com/loja/img/aventura.png"
+ },
+ {
+  "slug": "controles-de-toque",
+  "type": "pack",
+  "title": "Controles de toque",
+  "description": "Direcional e botão para jogos de celular.",
+  "version": "1.0",
+  "file_url": "https://bethel.rabts.com/loja/files/controles-de-toque-1.0.zip",
+  "size": 1398,
+  "sha256": "e22e88b03cfc4a40bfd330a8179a1bdbd7e907a0f8d0c2790e93214d24670f93",
+  "license": "CC0-1.0",
+  "thumbnail": ""
+ },
+ {
+  "slug": "sons-de-jogo",
+  "type": "pack",
+  "title": "Sons de jogo",
+  "description": "Pulo, moeda, acerto, clique e vitória em WAV.",
+  "version": "1.0",
+  "file_url": "https://bethel.rabts.com/loja/files/sons-de-jogo-1.0.zip",
+  "size": 56915,
+  "sha256": "803c8e3f38b062c8fd7f111a51274454a73ece6c4cd55a6e32f655e02a23395c",
+  "license": "CC0-1.0",
+  "thumbnail": ""
+ }
+]

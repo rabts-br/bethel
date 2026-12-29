@@ -1,0 +1,11 @@
+[
+ {
+  "download_url": "https://bethel.rabts.com/loja/files/aventura-1.0.zip",
+  "version": "1.0",
+  "stable": true,
+  "min_godot_version": "4.8",
+  "max_godot_version": null,
+  "changes_bbcode": "",
+  "sha256": "6e2db4e868c1de2dbff8c2dbe29f99079cf3019b0f95cdbecb7e1f93e8b11f0f"
+ }
+]

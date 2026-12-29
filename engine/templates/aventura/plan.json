@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "wait": 10
+  },
+  {
+   "shot": "inicio"
+  },
+  {
+   "press": "ui_right"
+  },
+  {
+   "wait": 40
+  },
+  {
+   "release": "ui_right"
+  },
+  {
+   "shot": "andou"
+  },
+  {
+   "expect": {
+    "node": "Heroi",
+    "property": "position:x",
+    "greater_than": 130
+   }
+  }
+ ]
+}

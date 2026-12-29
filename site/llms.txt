@@ -19,7 +19,22 @@ macOS: ainda não publicado.
 Sem o script: https://bethel.rabts.com/download/manifest.json lista cada arquivo com url, size e sha256.
 Depois de extrair, crie um arquivo vazio `_sc_` ao lado do executável (modo portátil).
 
-## 2. Criar um projeto
+## 2. Criar um jogo
+
+A partir de um modelo pronto (já jogável, com teste), sem internet:
+
+    BETHEL --bethel-new plataforma ./jogo
+    BETHEL --bethel-new corrida ./jogo
+    BETHEL --bethel-new aventura ./jogo
+
+Cada modelo traz main.gd, main.tscn, project.godot e plan.json (teste do passo 4).
+
+Loja Bethel (modelos e pacotes gratuitos, CC0): https://bethel.rabts.com/loja/
+
+    BETHEL --bethel-store list
+    BETHEL --bethel-store install sons-de-jogo ./jogo
+
+Ou do zero, com estes três arquivos:
 
 project.godot:
     config_version=5
@@ -100,12 +115,13 @@ export_presets.cfg na raiz do projeto:
 Plataformas com modelo publicado: "Web", "Windows Desktop", "Linux".
 Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.
 
-## 6. Conector MCP (opcional)
+## 6. Conector MCP (embutido, sem Node)
 
-https://bethel.rabts.com/mcp/bethel-mcp.mjs (Node 18+, sem dependências)
-    claude mcp add bethel -- node /caminho/bethel-mcp.mjs
-Variável BETHEL_PATH aponta para o executável portátil.
-Ferramentas check_project e test_game fazem o passo 4 e devolvem as fotos para o agente.
+    claude mcp add bethel -- BETHEL --bethel-mcp /caminho/do/jogo
+
+Qualquer outro cliente MCP: comando = caminho da Bethel, argumentos = ["--bethel-mcp", "/caminho/do/jogo"].
+Ferramentas: criar jogo por modelo, ler e escrever arquivos, check_project, test_game (devolve as fotos),
+exportar, loja e controle do editor aberto. Sem pasta, usa a pasta atual.
 
 ## Abertura "made with bethel"
 

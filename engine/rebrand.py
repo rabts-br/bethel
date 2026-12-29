@@ -6,7 +6,7 @@ Falha em voz alta se algum ponto esperado sumir numa versão nova, para nada sai
 Os avisos de copyright e licença (LICENSE.txt, COPYRIGHT.txt e a tela de licenças) ficam intactos:
 a licença MIT exige.
 """
-import os, pathlib, re, shutil, subprocess, sys
+import json, os, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 BRAND = ROOT.parent / "brand" / "out"
@@ -105,6 +105,22 @@ for name in ["Info.plist", "Info_arm64.plist", "Info_x86_64.plist"]:
     write(plist, s)
 
 # 8. aberturas animadas (programa e jogos) no lugar da imagem estática
+def gd_string(text):
+    '''Texto como constante do GDScript (mesmas regras de escape do JSON).'''
+    return json.dumps(text, ensure_ascii=False)
+
+def tool_source():
+    '''tool.gd com o endereço do site, os modelos de jogo e a ponte do editor embutidos.'''
+    base = ROOT / "templates"
+    templates = {}
+    for slug, info in json.loads((base / "index.json").read_text(encoding="utf-8")).items():
+        files = {f.name: f.read_text(encoding="utf-8") for f in sorted((base / slug).iterdir()) if f.is_file()}
+        templates[slug] = {**info, "files": files}
+    bridge = (ROOT.parent / "site/mcp/bethel-mcp.mjs").read_text(encoding="utf-8").split("const PLUGIN_GD = String.raw`", 1)[1].split("`;\n", 1)[0]
+    source = (SPLASH / "tool.gd").read_text(encoding="utf-8").replace("__SITE__", os.environ.get("BETHEL_SITE") or SITE)
+    return (source + "\nconst BETHEL_TEMPLATES := " + gd_string(json.dumps(templates, ensure_ascii=False))
+            + "\nconst BETHEL_BRIDGE := " + gd_string(bridge) + "\n")
+
 def bytes_c(nome, dados):
     return f"static const unsigned char {nome}[] = {{ " + ",".join(map(str, dados)) + " };\n"
 
@@ -118,6 +134,7 @@ put(SRC / "main/bethel_splash_data.h", "#pragma once\n// Gerado por engine/rebra
     + bytes_c("BETHEL_SPLASH_APP", (SPLASH / "app.gd").read_bytes() + b"\0")
     + bytes_c("BETHEL_UPDATE", UPDATE.encode() + b"\0")
     + bytes_c("BETHEL_AGENT", (SPLASH / "agent.gd").read_bytes() + b"\0")
+    + bytes_c("BETHEL_TOOL", tool_source().encode() + b"\0")
     + bytes_c("BETHEL_SPLASH_FONT", (SPLASH / "PlusJakartaSans.ttf").read_bytes()))
 
 M = "main/main.cpp"
@@ -246,6 +263,51 @@ insert(M, anchor, """#ifdef TOOLS_ENABLED
 			}
 #endif
 """, before=True)
+
+# ferramentas embutidas: --bethel-new, --bethel-store e --bethel-mcp (roda tool.gd sem janela e sem projeto)
+insert(M, '		} else if (arg == "--" || arg == "++") {\n', """#ifdef TOOLS_ENABLED
+		} else if (arg == "--bethel-new" || arg == "--bethel-store" || arg == "--bethel-mcp") {
+			main_args.push_back(arg);
+			adding_user_args = true; // o que vem depois é da ferramenta
+			cmdline_tool = true;
+			audio_driver = NULL_AUDIO_DRIVER;
+			display_driver = NULL_DISPLAY_DRIVER;
+			Engine::get_singleton()->_print_header = false;
+#endif
+""", before=True)
+insert(M, "	main_timer_sync.init(OS::get_singleton()->get_ticks_usec());\n	List<String> args = OS::get_singleton()->get_cmdline_args();\n", """
+#ifdef TOOLS_ENABLED
+	if (args.find("--bethel-new") || args.find("--bethel-store") || args.find("--bethel-mcp")) {
+		Ref<Script> tool_script = Ref<Script>(Object::cast_to<Script>(ClassDB::instantiate(SNAME("GDScript"))));
+		ERR_FAIL_COND_V(tool_script.is_null(), EXIT_FAILURE);
+		tool_script->set_source_code(String::utf8((const char *)BETHEL_TOOL));
+		ERR_FAIL_COND_V(tool_script->reload() != OK, EXIT_FAILURE);
+		SceneTree *tool_loop = memnew(SceneTree);
+		tool_loop->set_script(tool_script);
+		OS::get_singleton()->set_main_loop(tool_loop);
+		return EXIT_SUCCESS;
+	}
+#endif
+""")
+
+# no Windows, ler o stdin linha a linha quando o conector MCP pedir (nos outros sistemas já é assim)
+insert("platform/windows/os_windows.cpp", "	Vector<uint8_t> data;\n	data.resize(p_buffer_size);\n	DWORD count = 0;\n	if (ReadFile(GetStdHandle(STD_INPUT_HANDLE), data.ptrw(), data.size(), &count, nullptr)) {\n		return String::utf8(", """	if (has_environment("BETHEL_LINE_STDIN")) {
+		LocalVector<char> bytes;
+		char c = 0;
+		DWORD got = 0;
+		while (ReadFile(GetStdHandle(STD_INPUT_HANDLE), &c, 1, &got, nullptr) && got == 1 && c != '\\n') {
+			if (c != '\\r') {
+				bytes.push_back(c);
+			}
+		}
+		return bytes.is_empty() ? String() : String::utf8(bytes.ptr(), bytes.size());
+	}
+
+""", before=True)
+
+# a loja do Godot continua sendo a principal (abre primeiro); a Loja Bethel é a segunda opção
+insert("editor/settings/editor_settings.cpp", '	default_urls["godotengine.org (Official)"] = "https://store.godotengine.org/api/v1";\n',
+       '	default_urls["Loja Bethel"] = "%s/loja/api/v1";\n' % (os.environ.get("BETHEL_SITE") or SITE))
 
 # imagem estática lisa, na mesma cor da animação, para não aparecer logo duas vezes
 sub("main/main_builders.py", r"boot_splash_bg_color = Color\(0\.14, 0\.14, 0\.14\)", "boot_splash_bg_color = Color(0.043137, 0.043137, 0.058824)")

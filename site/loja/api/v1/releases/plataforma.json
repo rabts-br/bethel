@@ -1,0 +1,11 @@
+[
+ {
+  "download_url": "https://bethel.rabts.com/loja/files/plataforma-1.0.zip",
+  "version": "1.0",
+  "stable": true,
+  "min_godot_version": "4.8",
+  "max_godot_version": null,
+  "changes_bbcode": "",
+  "sha256": "fdca36df16c252f372a8acd3d856f8cd45b810242cc91b0dea1b90a789d8ba53"
+ }
+]

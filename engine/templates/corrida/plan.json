@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "wait": 20
+  },
+  {
+   "tap": "ui_left"
+  },
+  {
+   "wait": 200
+  },
+  {
+   "shot": "pista"
+  },
+  {
+   "expect": {
+    "node": ".",
+    "property": "faixa",
+    "equals": 0
+   }
+  },
+  {
+   "expect": {
+    "node": ".",
+    "property": "distancia",
+    "greater_than": 20
+   }
+  }
+ ]
+}

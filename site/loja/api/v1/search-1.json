@@ -1,0 +1,53 @@
+{
+ "count": 3,
+ "hits": [
+  {
+   "asset": {
+    "name": "Plataforma",
+    "slug": "plataforma",
+    "publisher": {
+     "name": "Bethel",
+     "slug": "rabts",
+     "verified": true
+    },
+    "license_type": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "reviews_score": 0,
+    "store_url": "https://bethel.rabts.com/loja/#plataforma",
+    "thumbnail": "https://bethel.rabts.com/loja/img/plataforma.png"
+   }
+  },
+  {
+   "asset": {
+    "name": "Corrida",
+    "slug": "corrida",
+    "publisher": {
+     "name": "Bethel",
+     "slug": "rabts",
+     "verified": true
+    },
+    "license_type": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "reviews_score": 0,
+    "store_url": "https://bethel.rabts.com/loja/#corrida",
+    "thumbnail": "https://bethel.rabts.com/loja/img/corrida.png"
+   }
+  },
+  {
+   "asset": {
+    "name": "Aventura vista de cima",
+    "slug": "aventura",
+    "publisher": {
+     "name": "Bethel",
+     "slug": "rabts",
+     "verified": true
+    },
+    "license_type": "CC0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "reviews_score": 0,
+    "store_url": "https://bethel.rabts.com/loja/#aventura",
+    "thumbnail": "https://bethel.rabts.com/loja/img/aventura.png"
+   }
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "Aventura vista de cima",
+ "slug": "aventura",
+ "publisher": {
+  "name": "Bethel",
+  "slug": "rabts",
+  "verified": true
+ },
+ "license_type": "CC0",
+ "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "reviews_score": 0,
+ "store_url": "https://bethel.rabts.com/loja/#aventura",
+ "thumbnail": "https://bethel.rabts.com/loja/img/aventura.png",
+ "body_bbcode": "Explorar, pegar a chave e abrir a porta. Teclado e toque.",
+ "source": "https://github.com/rabts-br/bethel",
+ "tags": [
+  {
+   "display_name": "Modelo",
+   "slug": "template"
+  }
+ ]
+}

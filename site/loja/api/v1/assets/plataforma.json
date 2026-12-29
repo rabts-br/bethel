@@ -1,0 +1,22 @@
+{
+ "name": "Plataforma",
+ "slug": "plataforma",
+ "publisher": {
+  "name": "Bethel",
+  "slug": "rabts",
+  "verified": true
+ },
+ "license_type": "CC0",
+ "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+ "reviews_score": 0,
+ "store_url": "https://bethel.rabts.com/loja/#plataforma",
+ "thumbnail": "https://bethel.rabts.com/loja/img/plataforma.png",
+ "body_bbcode": "Correr, pular e pegar estrelas. Teclado e toque.",
+ "source": "https://github.com/rabts-br/bethel",
+ "tags": [
+  {
+   "display_name": "Modelo",
+   "slug": "template"
+  }
+ ]
+}

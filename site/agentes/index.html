@@ -37,7 +37,20 @@ curl -fsSL https://bethel.rabts.com/install.sh | sh -s -- --dir ./bethel --templ
 <p>macOS: ainda não publicado.</p>
 <p>Sem o script: https://bethel.rabts.com/download/manifest.json lista cada arquivo com url, size e sha256.</p>
 <p>Depois de extrair, crie um arquivo vazio `_sc_` ao lado do executável (modo portátil).</p>
-<h2>2. Criar um projeto</h2>
+<h2>2. Criar um jogo</h2>
+<p>A partir de um modelo pronto (já jogável, com teste), sem internet:</p>
+<pre>
+BETHEL --bethel-new plataforma ./jogo
+BETHEL --bethel-new corrida ./jogo
+BETHEL --bethel-new aventura ./jogo
+</pre>
+<p>Cada modelo traz main.gd, main.tscn, project.godot e plan.json (teste do passo 4).</p>
+<p>Loja Bethel (modelos e pacotes gratuitos, CC0): https://bethel.rabts.com/loja/</p>
+<pre>
+BETHEL --bethel-store list
+BETHEL --bethel-store install sons-de-jogo ./jogo
+</pre>
+<p>Ou do zero, com estes três arquivos:</p>
 <p>project.godot:</p>
 <pre>
 config_version=5
@@ -115,13 +128,13 @@ variant/thread_support=false
 </pre>
 <p>Plataformas com modelo publicado: &quot;Web&quot;, &quot;Windows Desktop&quot;, &quot;Linux&quot;.</p>
 <p>Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.</p>
-<h2>6. Conector MCP (opcional)</h2>
-<p>https://bethel.rabts.com/mcp/bethel-mcp.mjs (Node 18+, sem dependências)</p>
+<h2>6. Conector MCP (embutido, sem Node)</h2>
 <pre>
-claude mcp add bethel -- node /caminho/bethel-mcp.mjs
+claude mcp add bethel -- BETHEL --bethel-mcp /caminho/do/jogo
 </pre>
-<p>Variável BETHEL_PATH aponta para o executável portátil.</p>
-<p>Ferramentas check_project e test_game fazem o passo 4 e devolvem as fotos para o agente.</p>
+<p>Qualquer outro cliente MCP: comando = caminho da Bethel, argumentos = [&quot;--bethel-mcp&quot;, &quot;/caminho/do/jogo&quot;].</p>
+<p>Ferramentas: criar jogo por modelo, ler e escrever arquivos, check_project, test_game (devolve as fotos),</p>
+<p>exportar, loja e controle do editor aberto. Sem pasta, usa a pasta atual.</p>
 <h2>Abertura &quot;made with bethel&quot;</h2>
 <p>Os jogos mostram a abertura por padrão. Ela não roda com --headless.</p>
 <p>Para desligar, em project.godot:</p>
