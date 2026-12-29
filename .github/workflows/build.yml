@@ -50,8 +50,8 @@ jobs:
           - { os: windows-2022, platform: windows, name: windows, kind: editor }
           - { os: windows-2022, platform: windows, name: windows, kind: template_release }
           - { os: windows-2022, platform: windows, name: windows, kind: template_debug }
-          - { os: macos-26, platform: macos, name: macos, kind: editor }
-          - { os: macos-26, platform: macos, name: macos, kind: templates }
+          - { os: macos-26-intel, platform: macos, name: macos, kind: editor }
+          - { os: macos-26-intel, platform: macos, name: macos, kind: templates }
           - { os: ubuntu-22.04, platform: web, name: web, kind: template_release }
           - { os: ubuntu-22.04, platform: web, name: web, kind: template_debug }
           - { os: ubuntu-22.04, platform: web, name: web, kind: template_release, variant: nothreads }
@@ -97,7 +97,7 @@ jobs:
           [ "${{ matrix.target.variant }}" = "nothreads" ] && flags="$flags threads=no"
           case "${{ matrix.target.name }}-${{ matrix.target.kind }}" in
             macos-editor)
-              for a in x86_64 arm64; do scons $flags target=editor arch=$a -j3; done ;;
+              for a in x86_64 arm64; do scons $flags target=editor arch=$a -j4; done ;;
             macos-templates)
               for t in template_release template_debug; do
                 for a in x86_64 arm64; do scons $flags target=$t arch=$a -j3; done

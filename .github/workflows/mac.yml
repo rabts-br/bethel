@@ -1,0 +1,85 @@
+name: Completar Mac
+# Compila só as partes do macOS e acrescenta a um lançamento que já existe.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão já lançada (ex.: 4.8-stable)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [editor, templates]
+    runs-on: macos-26-intel
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.x" }
+      - name: Código-fonte + marca Bethel
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          case "$V" in
+            *-stable) git clone -q --depth 1 --branch "$V" https://github.com/godotengine/godot.git src ;;
+            *) mkdir src
+               curl -sSfL "https://github.com/godotengine/godot-builds/releases/download/$V/godot-$V.tar.xz" | tar xJ -C src --strip-components=1 ;;
+          esac
+          python engine/rebrand.py src
+          pip install -q scons zstandard
+      - name: Vulkan
+        run: cd src && sh misc/scripts/install_vulkan_sdk_macos.sh
+      - name: Compilar
+        working-directory: src
+        run: |
+          flags="platform=macos production=yes debug_symbols=no accesskit=no"
+          jobs=$(sysctl -n hw.ncpu)
+          if [ "${{ matrix.kind }}" = editor ]; then
+            for a in x86_64 arm64; do scons $flags target=editor arch=$a -j$jobs; done
+          else
+            for t in template_release template_debug; do
+              for a in x86_64 arm64; do scons $flags target=$t arch=$a -j$jobs; done
+            done
+            scons $flags target=template_release arch=arm64 generate_bundle=yes -j$jobs
+          fi
+      - name: Empacotar
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          mkdir out
+          if [ "${{ matrix.kind }}" = editor ]; then
+            bash engine/ci/package.sh macos src out "$V"
+          else
+            cp src/bin/godot_macos.zip out/macos.zip 2>/dev/null || cp src/bin/*macos*.zip out/macos.zip
+          fi
+      - uses: actions/upload-artifact@v4
+        with: { name: "mac-${{ matrix.kind }}", path: "out/*", retention-days: 3 }
+
+  publicar:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "mac-*", path: mac, merge-multiple: true }
+      - name: Acrescentar ao lançamento
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ inputs.version }}
+        run: |
+          gh release download "v$V" --dir rel
+          ls mac/*.dmg >/dev/null 2>&1 && cp mac/*.dmg rel/
+          tpz="Bethel-$V-export-templates.tpz"
+          if [ -f mac/macos.zip ] && [ -f "rel/$tpz" ]; then
+            mkdir t && cp mac/macos.zip t/ && mv t templates && zip -q "rel/$tpz" templates/macos.zip
+          fi
+          rm rel/SHA256SUMS
+          (cd rel && sha256sum Bethel-* > SHA256SUMS)
+          gh release upload "v$V" rel/*.dmg "rel/$tpz" rel/SHA256SUMS --clobber
