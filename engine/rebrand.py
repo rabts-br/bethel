@@ -14,7 +14,11 @@ SITE = "https://bethel.rabts.com"
 SRC = pathlib.Path(sys.argv[1]).resolve()
 
 def read(p): return (SRC / p).read_text(encoding="utf-8")
-def write(p, s): (SRC / p).write_text(s, encoding="utf-8", newline="\n")
+def put(f, s):
+    # open() em vez de write_text(newline=...), que só existe a partir do Python 3.10
+    with open(f, "w", encoding="utf-8", newline="\n") as h:
+        h.write(s)
+def write(p, s): put(SRC / p, s)
 
 def sub(path, pattern, repl, count=0):
     s, n = re.subn(pattern, repl, read(path), count=count)
@@ -47,7 +51,7 @@ for rc in (SRC / "platform/windows").glob("godot_res*.rc"):
     s = rc.read_text(encoding="utf-8")
     s = s.replace('"CompanyName",            "Godot Engine"', '"CompanyName",            "Rabts"')
     s = s.replace('"Info",                   "https://godotengine.org"', f'"Info",                   "{SITE}"')
-    rc.write_text(s, encoding="utf-8", newline="\n")
+    put(rc, s)
 
 # 4. atualização e modelos de exportação passam a vir do nosso servidor
 sub("editor/project_manager/engine_update_label.cpp", r"https://godotengine\.org/versions\.json", f"{SITE}/versions.json")
@@ -79,13 +83,13 @@ for folder in ["editor", "main", "platform", "scene", "modules"]:
         lines = f.read_text(encoding="utf-8").split("\n")
         out = [l if KEEP.search(l) or l.lstrip().startswith(("//", "*", "/*")) else LITERAL.sub(lambda m: rename(m.group(0)), l) for l in lines]
         if out != lines:
-            f.write_text("\n".join(out), encoding="utf-8", newline="\n")
+            put(f, "\n".join(out))
             changed += 1
 for po in (SRC / "editor/translations").rglob("*.po*"):
     s = po.read_text(encoding="utf-8")
     out = "\n".join(l if KEEP.search(l) or not l.startswith(("msgid", "msgstr", '"')) else rename(l) for l in s.split("\n"))
     if out != s:
-        po.write_text(out, encoding="utf-8", newline="\n")
+        put(po, out)
         changed += 1
 
 if changed < 20:
