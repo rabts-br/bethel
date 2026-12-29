@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bethel para agentes de IA</title>
+<meta name="description" content="Baixe a Bethel portátil com um comando e crie jogos sem abrir janela.">
+<link rel="icon" href="../bethel-icon.svg">
+<style>
+body{margin:0;background:#07081a;color:#e9e8fb;font:16px/1.6 system-ui,sans-serif;padding:clamp(20px,5vw,56px)}
+main{max-width:860px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.03em}
+h2{margin-top:40px;font-size:22px}
+p{margin:6px 0;color:#c6c7e8}
+a{color:#a99dff}
+pre{background:#0f1130;border:1px solid #262a63;border-radius:12px;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 ui-monospace,monospace;color:#f4f3ff}
+</style>
+</head>
+<body>
+<main>
+<p><a href="../">← Bethel</a> · <a href="../download/">Download</a> · <a href="/llms.txt">versão em texto puro (llms.txt)</a></p>
+<h1>Bethel Engine — guia para agentes de IA</h1>
+<p>Motor de jogos 2D/3D. Tudo funciona por linha de comando, sem instalar e sem abrir janela.</p>
+<p>Projetos, cenas (.tscn) e scripts (.gd, GDScript) são arquivos de texto.</p>
+<h2>1. Obter a versão portátil (um comando)</h2>
+<p>Linux x86_64:</p>
+<pre>
+curl -fsSL https://bethel.rabts.com/install.sh | sh -s -- --dir ./bethel --templates
+</pre>
+<p>Windows (PowerShell):</p>
+<pre>
+&amp; ([scriptblock]::Create((irm https://bethel.rabts.com/install.ps1))) -Dir .\bethel -Templates
+</pre>
+<p>O script confere o SHA-256, não pede administrador e imprime o caminho do executável:</p>
+<p>./bethel/bethel (Linux) ou .\bethel\Bethel_console.exe (Windows).</p>
+<p>`--templates` / `-Templates` baixa os modelos de exportação (só precisa para gerar o jogo pronto).</p>
+<p>macOS: ainda não publicado.</p>
+<p>Sem o script: https://bethel.rabts.com/download/manifest.json lista cada arquivo com url, size e sha256.</p>
+<p>Depois de extrair, crie um arquivo vazio `_sc_` ao lado do executável (modo portátil).</p>
+<h2>2. Criar um projeto</h2>
+<p>project.godot:</p>
+<pre>
+config_version=5
+[application]
+config/name=&quot;Meu Jogo&quot;
+run/main_scene=&quot;res://main.tscn&quot;
+</pre>
+<p>main.tscn:</p>
+<pre>
+[gd_scene format=3]
+[ext_resource type=&quot;Script&quot; path=&quot;res://main.gd&quot; id=&quot;1&quot;]
+[node name=&quot;Main&quot; type=&quot;Node2D&quot;]
+script = ExtResource(&quot;1&quot;)
+</pre>
+<p>main.gd:</p>
+<pre>
+extends Node2D
+
+func _ready() -&gt; void:
+    print(&quot;rodando&quot;)
+</pre>
+<h2>3. Comandos (BETHEL = caminho impresso no passo 1)</h2>
+<pre>
+BETHEL --headless --path ./jogo --import                      # importar recursos (rode antes de testar)
+BETHEL --headless --path ./jogo --quit-after 120              # rodar 120 quadros e sair
+BETHEL --headless --path ./jogo --script res://tool.gd        # script (extends SceneTree; chame quit())
+BETHEL --headless --path ./jogo --check-only --script res://main.gd   # só checar a sintaxe
+BETHEL --headless --path ./jogo --export-release &quot;Web&quot; ../saida/index.html
+</pre>
+<p>A pasta de saída precisa existir. Erros de script saem como &quot;SCRIPT ERROR&quot;; o código de saída</p>
+<p>nem sempre é diferente de zero, então leia a saída.</p>
+<h2>4. Exportar para Web</h2>
+<p>export_presets.cfg na raiz do projeto:</p>
+<pre>
+[preset.0]
+name=&quot;Web&quot;
+platform=&quot;Web&quot;
+runnable=true
+export_filter=&quot;all_resources&quot;
+include_filter=&quot;&quot;
+exclude_filter=&quot;&quot;
+export_path=&quot;&quot;
+
+[preset.0.options]
+variant/thread_support=false
+</pre>
+<p>Plataformas com modelo publicado: &quot;Web&quot;, &quot;Windows Desktop&quot;, &quot;Linux&quot;.</p>
+<p>Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.</p>
+<h2>5. Conector MCP (opcional)</h2>
+<p>https://bethel.rabts.com/mcp/bethel-mcp.mjs (Node 18+, sem dependências)</p>
+<pre>
+claude mcp add bethel -- node /caminho/bethel-mcp.mjs
+</pre>
+<p>Variável BETHEL_PATH aponta para o executável portátil.</p>
+<h2>Abertura &quot;made with bethel&quot;</h2>
+<p>Os jogos mostram a abertura por padrão. Ela não roda com --headless.</p>
+<p>Para desligar, em project.godot:</p>
+<pre>
+[application]
+boot_splash/bethel_animation=false
+
+</pre>
+</main>
+</body>
+</html>

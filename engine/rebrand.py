@@ -6,7 +6,7 @@ Falha em voz alta se algum ponto esperado sumir numa versão nova, para nada sai
 Os avisos de copyright e licença (LICENSE.txt, COPYRIGHT.txt e a tela de licenças) ficam intactos:
 a licença MIT exige.
 """
-import pathlib, re, shutil, sys
+import os, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 BRAND = ROOT.parent / "brand" / "out"
@@ -109,9 +109,14 @@ def bytes_c(nome, dados):
     return f"static const unsigned char {nome}[] = {{ " + ",".join(map(str, dados)) + " };\n"
 
 SPLASH = ROOT / "splash"
+# revisão da Bethel: momento do último commit; o programa avisa quando o servidor tem uma maior
+BUILD = os.environ.get("BETHEL_BUILD") or subprocess.check_output(["git", "-C", str(ROOT), "log", "-1", "--format=%ct"], text=True).strip()
+put(SRC / "bethel_build.txt", BUILD + "\n")
+UPDATE = (SPLASH / "update.gd").read_text(encoding="utf-8").replace("__SITE__", os.environ.get("BETHEL_SITE") or SITE).replace("__BUILD__", BUILD)
 put(SRC / "main/bethel_splash_data.h", "#pragma once\n// Gerado por engine/rebrand.py. Fonte Plus Jakarta Sans: OFL-1.1.\n"
     + bytes_c("BETHEL_SPLASH_GAME", (SPLASH / "game.gd").read_bytes() + b"\0")
     + bytes_c("BETHEL_SPLASH_APP", (SPLASH / "app.gd").read_bytes() + b"\0")
+    + bytes_c("BETHEL_UPDATE", UPDATE.encode() + b"\0")
     + bytes_c("BETHEL_SPLASH_FONT", (SPLASH / "PlusJakartaSans.ttf").read_bytes()))
 
 M = "main/main.cpp"
@@ -157,7 +162,7 @@ insert(M, '		const bool boot_logo_image = GLOBAL_DEF_BASIC("application/boot_spl
 # vídeo, "rodar cena atual" e splash próprio seguem como antes
 insert(M, "			if (!game_path.is_empty()) {\n				Node *scene = nullptr;\n", f"""			const bool bethel_animation = bool({SETTING}) && !game_path.is_empty() && !cmdline_tool && !movie_writer &&
 					DisplayServer::get_singleton()->get_name() != "headless" && OS::get_singleton()->get_cmdline_user_args().is_empty() &&
-					String(GLOBAL_GET("application/boot_splash/image")).is_empty() &&
+					String(GLOBAL_DEF_BASIC("application/boot_splash/image", String())).is_empty() &&
 					local_game_path == ResourceUID::ensure_path(String(GLOBAL_GET("application/run/main_scene")));
 			const bool bethel_deferred = bethel_animation && bethel_splash_add(sml, BETHEL_SPLASH_GAME, local_game_path);
 
@@ -172,6 +177,39 @@ insert(M, "			sml->get_root()->add_child(pmanager);\n", """			if (DisplayServer:
 				bethel_splash_add(sml, BETHEL_SPLASH_APP, String());
 			}
 """)
+
+# aviso de atualização no Gerenciador de Projetos (só com o modo de rede ligado)
+insert(M, "static bool bethel_splash_add(SceneTree *p_tree, const unsigned char *p_source, const String &p_next) {", """#ifdef TOOLS_ENABLED
+static void bethel_update_add(SceneTree *p_tree) {
+	Object *object = ClassDB::instantiate(SNAME("GDScript"));
+	Ref<Script> update_script = Ref<Script>(Object::cast_to<Script>(object));
+	if (update_script.is_null()) {
+		return;
+	}
+	update_script->set_source_code(String::utf8((const char *)BETHEL_UPDATE));
+	if (update_script->reload() != OK) {
+		return;
+	}
+	Node *node = memnew(Node);
+	node->set_script(update_script);
+	p_tree->get_root()->add_child(node);
+}
+#endif
+
+""", before=True)
+s = read(M)
+call = "				bethel_splash_add(sml, BETHEL_SPLASH_APP, String());\n			}\n"
+if s.count(call) != 1:
+    sys.exit("ERRO: ponto do aviso de atualização mudou")
+write(M, s.replace(call, call + """#ifdef TOOLS_ENABLED
+			if (DisplayServer::get_singleton()->get_name() != "headless" && OS::get_singleton()->get_cmdline_user_args().is_empty() &&
+					int(EDITOR_GET("network/connection/network_mode")) == EditorSettings::NETWORK_ONLINE) {
+				bethel_update_add(sml);
+			}
+#endif
+"""))
+# a rede vem ligada, para o aviso de atualização e a loja funcionarem desde o primeiro uso
+sub("editor/settings/editor_settings.cpp", r"int network_mode = 0;", "int network_mode = 1;")
 
 # imagem estática lisa, na mesma cor da animação, para não aparecer logo duas vezes
 sub("main/main_builders.py", r"boot_splash_bg_color = Color\(0\.14, 0\.14, 0\.14\)", "boot_splash_bg_color = Color(0.043137, 0.043137, 0.058824)")

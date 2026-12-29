@@ -1,0 +1,82 @@
+# Bethel Engine — guia para agentes de IA
+
+Motor de jogos 2D/3D. Tudo funciona por linha de comando, sem instalar e sem abrir janela.
+Projetos, cenas (.tscn) e scripts (.gd, GDScript) são arquivos de texto.
+
+## 1. Obter a versão portátil (um comando)
+
+Linux x86_64:
+    curl -fsSL https://bethel.rabts.com/install.sh | sh -s -- --dir ./bethel --templates
+
+Windows (PowerShell):
+    & ([scriptblock]::Create((irm https://bethel.rabts.com/install.ps1))) -Dir .\bethel -Templates
+
+O script confere o SHA-256, não pede administrador e imprime o caminho do executável:
+./bethel/bethel (Linux) ou .\bethel\Bethel_console.exe (Windows).
+`--templates` / `-Templates` baixa os modelos de exportação (só precisa para gerar o jogo pronto).
+macOS: ainda não publicado.
+
+Sem o script: https://bethel.rabts.com/download/manifest.json lista cada arquivo com url, size e sha256.
+Depois de extrair, crie um arquivo vazio `_sc_` ao lado do executável (modo portátil).
+
+## 2. Criar um projeto
+
+project.godot:
+    config_version=5
+    [application]
+    config/name="Meu Jogo"
+    run/main_scene="res://main.tscn"
+
+main.tscn:
+    [gd_scene format=3]
+    [ext_resource type="Script" path="res://main.gd" id="1"]
+    [node name="Main" type="Node2D"]
+    script = ExtResource("1")
+
+main.gd:
+    extends Node2D
+
+    func _ready() -> void:
+        print("rodando")
+
+## 3. Comandos (BETHEL = caminho impresso no passo 1)
+
+    BETHEL --headless --path ./jogo --import                      # importar recursos (rode antes de testar)
+    BETHEL --headless --path ./jogo --quit-after 120              # rodar 120 quadros e sair
+    BETHEL --headless --path ./jogo --script res://tool.gd        # script (extends SceneTree; chame quit())
+    BETHEL --headless --path ./jogo --check-only --script res://main.gd   # só checar a sintaxe
+    BETHEL --headless --path ./jogo --export-release "Web" ../saida/index.html
+
+A pasta de saída precisa existir. Erros de script saem como "SCRIPT ERROR"; o código de saída
+nem sempre é diferente de zero, então leia a saída.
+
+## 4. Exportar para Web
+
+export_presets.cfg na raiz do projeto:
+    [preset.0]
+    name="Web"
+    platform="Web"
+    runnable=true
+    export_filter="all_resources"
+    include_filter=""
+    exclude_filter=""
+    export_path=""
+
+    [preset.0.options]
+    variant/thread_support=false
+
+Plataformas com modelo publicado: "Web", "Windows Desktop", "Linux".
+Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.
+
+## 5. Conector MCP (opcional)
+
+https://bethel.rabts.com/mcp/bethel-mcp.mjs (Node 18+, sem dependências)
+    claude mcp add bethel -- node /caminho/bethel-mcp.mjs
+Variável BETHEL_PATH aponta para o executável portátil.
+
+## Abertura "made with bethel"
+
+Os jogos mostram a abertura por padrão. Ela não roda com --headless.
+Para desligar, em project.godot:
+    [application]
+    boot_splash/bethel_animation=false

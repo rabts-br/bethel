@@ -71,6 +71,9 @@ for channel, rel in (("stable", stable), ("preview", preview)):
             part.replace(dest)
         files.append({"name": name, "url": f"/download/files/{version}/{name}", "size": dest.stat().st_size, "sha256": digest})
     manifest[channel] = {"version": version, "date": rel["published_at"][:10], "files": files}
+    # revisão da Bethel (mesma versão do motor, com melhorias nossas)
+    if "BUILD" in assets:
+        manifest[channel]["build"] = int(get(assets["BUILD"]["browser_download_url"]).read().decode().strip())
     tpz = next((f for f in files if f["name"].endswith(".tpz")), None)
     if tpz:
         write(root / "mirrorlist" / f"{version.replace('-', '.')}.json",
