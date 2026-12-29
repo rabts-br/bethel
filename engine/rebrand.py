@@ -37,7 +37,6 @@ sub("version.py", r'name = "Godot Engine"', 'name = "Bethel Engine"')
 sub("version.py", r'website = "[^"]*"', f'website = "{SITE}"')
 
 # 2. telas de abertura (editor e jogos exportados) e ícones
-copy("splash.png", "main/splash.png")
 copy("app_icon.png", "main/app_icon.png")
 for name in ["Logo", "TitleBarLogo", "DefaultProjectIcon", "Godot", "GodotMonochrome", "GodotFile"]:
     copy(f"{name}.svg", f"editor/icons/{name}.svg")
@@ -104,5 +103,86 @@ for name in ["Info.plist", "Info_arm64.plist", "Info_x86_64.plist"]:
     s = re.sub(r"(<key>CFBundleExecutable</key>\s*<string>)Godot(</string>)", r"\1Bethel\2", s)
     s = s.replace("GodotLG", "Bethel").replace("org.godotengine.godot<", "com.rabts.bethel<").replace("Godot Engine ", "Bethel ")
     write(plist, s)
+
+# 8. aberturas animadas (programa e jogos) no lugar da imagem estática
+def bytes_c(nome, dados):
+    return f"static const unsigned char {nome}[] = {{ " + ",".join(map(str, dados)) + " };\n"
+
+SPLASH = ROOT / "splash"
+put(SRC / "main/bethel_splash_data.h", "#pragma once\n// Gerado por engine/rebrand.py. Fonte Plus Jakarta Sans: OFL-1.1.\n"
+    + bytes_c("BETHEL_SPLASH_GAME", (SPLASH / "game.gd").read_bytes() + b"\0")
+    + bytes_c("BETHEL_SPLASH_APP", (SPLASH / "app.gd").read_bytes() + b"\0")
+    + bytes_c("BETHEL_SPLASH_FONT", (SPLASH / "PlusJakartaSans.ttf").read_bytes()))
+
+M = "main/main.cpp"
+def insert(path, anchor, text, before=False):
+    s = read(path)
+    if s.count(anchor) != 1:
+        sys.exit(f"ERRO: ponto de inserção mudou em {path}: {anchor!r} aparece {s.count(anchor)}x")
+    write(path, s.replace(anchor, text + anchor if before else anchor + text))
+
+SETTING = 'GLOBAL_DEF_BASIC("application/boot_splash/bethel_animation", true)'
+insert(M, '#include "core/io/resource_loader.h"\n', '#include "main/bethel_splash_data.h"\n#include "scene/gui/control.h"\n#include "scene/main/canvas_layer.h"\n')
+insert(M, "int Main::start() {", """// Coloca a abertura animada da Bethel por cima de tudo. Falso se este binário não tem GDScript.
+static bool bethel_splash_add(SceneTree *p_tree, const unsigned char *p_source, const String &p_next) {
+	Object *object = ClassDB::instantiate(SNAME("GDScript"));
+	Ref<Script> splash_script = Ref<Script>(Object::cast_to<Script>(object));
+	if (splash_script.is_null()) {
+		return false;
+	}
+	splash_script->set_source_code(String::utf8((const char *)p_source));
+	if (splash_script->reload() != OK) {
+		return false;
+	}
+	PackedByteArray font;
+	font.resize(sizeof(BETHEL_SPLASH_FONT));
+	memcpy(font.ptrw(), BETHEL_SPLASH_FONT, sizeof(BETHEL_SPLASH_FONT));
+	Control *splash = memnew(Control);
+	splash->set_script(splash_script);
+	splash->set("fonte_dados", font);
+	if (!p_next.is_empty()) {
+		splash->set("proxima", p_next);
+	}
+	CanvasLayer *layer = memnew(CanvasLayer);
+	layer->set_layer(128);
+	layer->add_child(splash);
+	p_tree->get_root()->add_child(layer);
+	return true;
+}
+
+""", before=True)
+insert(M, '		const bool boot_logo_image = GLOBAL_DEF_BASIC("application/boot_splash/show_image", true);\n', f"		{SETTING};\n")
+
+# jogo: a abertura entra primeiro e carrega a cena principal; testes, headless, gravação de
+# vídeo, "rodar cena atual" e splash próprio seguem como antes
+insert(M, "			if (!game_path.is_empty()) {\n				Node *scene = nullptr;\n", f"""			const bool bethel_animation = bool({SETTING}) && !game_path.is_empty() && !cmdline_tool && !movie_writer &&
+					DisplayServer::get_singleton()->get_name() != "headless" && OS::get_singleton()->get_cmdline_user_args().is_empty() &&
+					bool(GLOBAL_GET("application/boot_splash/show_image")) && String(GLOBAL_GET("application/boot_splash/image")).is_empty() &&
+					local_game_path == ResourceUID::ensure_path(String(GLOBAL_GET("application/run/main_scene")));
+			const bool bethel_deferred = bethel_animation && bethel_splash_add(sml, BETHEL_SPLASH_GAME, local_game_path);
+
+""", before=True)
+s = read(M)
+old = s[s.index("				Node *scene = nullptr;\n				Ref<PackedScene> scenedata"):s.index("				sml->add_current_scene(scene);\n")+len("				sml->add_current_scene(scene);\n")]
+new = "				if (!bethel_deferred) {\n" + "".join("\t" + l + "\n" if l else "\n" for l in old.rstrip("\n").split("\n")) + "				}\n"
+write(M, s.replace(old, new))
+
+# programa: a abertura toca sobre o Gerenciador de Projetos
+insert(M, "			sml->get_root()->add_child(pmanager);\n", """			if (DisplayServer::get_singleton()->get_name() != "headless" && OS::get_singleton()->get_cmdline_user_args().is_empty()) {
+				bethel_splash_add(sml, BETHEL_SPLASH_APP, String());
+			}
+""")
+
+# imagem estática lisa, na mesma cor da animação, para não aparecer logo duas vezes
+sub("main/main_builders.py", r"boot_splash_bg_color = Color\(0\.14, 0\.14, 0\.14\)", "boot_splash_bg_color = Color(0.043137, 0.043137, 0.058824)")
+copy("blank.png", "main/splash.png")
+
+# licença da fonte nos avisos de terceiros
+insert("COPYRIGHT.txt", "Files: thirdparty/fonts/Inter*.woff2\n", """Files: main/bethel_splash_data.h
+Comment: Plus Jakarta Sans font (Bethel splash screen)
+Copyright: 2020, The Plus Jakarta Sans Project Authors
+License: OFL-1.1
+
+""", before=True)
 
 print(f"Marca Bethel aplicada ({changed} arquivos de texto).")
