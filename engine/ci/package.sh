@@ -18,10 +18,10 @@ case $os in
     cp "$src"/bin/*.windows.editor.x86_64.exe "$tmp/Bethel.exe"
     cp "$src"/bin/*.windows.editor.x86_64.console.exe "$tmp/Bethel_console.exe" 2>/dev/null || true
     (cd "$tmp" && 7z a -bso0 "$out/Bethel-$ver-windows-x86_64.zip" .)
-    makensis -V2 -DVERSION="$ver" -DSRC="$(cygpath -w "$tmp")" -DOUT="$(cygpath -w "$out/Bethel-$ver-windows-setup.exe")" "$(cygpath -w "$here/windows.nsi")" ;;
+    makensis -V2 -DVERSION="$ver" -DSRC="$(cygpath -w "$tmp")" -DOUT="$(cygpath -w "$out/Bethel-$ver-windows-setup.exe")" "$(cygpath -w "$here/windows.nsi")"
     # "_sc_" ao lado do executável deixa a versão portátil guardar tudo na própria pasta.
     # Entra só no zip, depois de montado o instalador.
-    : > "$tmp/_sc_"; (cd "$tmp" && 7z a -bso0 "$out/Bethel-$ver-windows-x86_64.zip" _sc_)
+    : > "$tmp/_sc_"; (cd "$tmp" && 7z a -bso0 "$out/Bethel-$ver-windows-x86_64.zip" _sc_) ;;
   macos)
     cp -R "$src/misc/dist/macos_tools.app" "$tmp/Bethel.app"
     app="$tmp/Bethel.app/Contents"; mkdir -p "$app/MacOS" "$app/Resources"
