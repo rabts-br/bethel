@@ -86,7 +86,7 @@ jobs:
         run: cd src && python misc/scripts/install_d3d12_sdk_windows.py
       - name: Vulkan (macOS)
         if: matrix.target.name == 'macos'
-        run: cd src && sh misc/scripts/install_vulkan_sdk_macos.sh
+        run: curl -sSfL https://github.com/KhronosGroup/MoltenVK/releases/latest/download/MoltenVK-macos.tar | tar x
       - name: Compilar
         shell: bash
         working-directory: src
@@ -94,6 +94,7 @@ jobs:
           flags="platform=${{ matrix.target.platform }} production=yes debug_symbols=no accesskit=no"
           # o runner do Linux não tem memória para otimização no link
           [ "${{ matrix.target.name }}" != "macos" ] && flags="$flags lto=none"
+          [ "${{ matrix.target.name }}" = "macos" ] && flags="$flags angle=no vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
           [ "${{ matrix.target.variant }}" = "nothreads" ] && flags="$flags threads=no"
           case "${{ matrix.target.name }}-${{ matrix.target.kind }}" in
             macos-editor)

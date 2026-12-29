@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         kind: [editor, templates]
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
@@ -34,11 +34,11 @@ jobs:
           python engine/rebrand.py src
           pip install -q scons zstandard
       - name: Vulkan
-        run: cd src && sh misc/scripts/install_vulkan_sdk_macos.sh
+        run: curl -sSfL https://github.com/KhronosGroup/MoltenVK/releases/latest/download/MoltenVK-macos.tar | tar x
       - name: Compilar
         working-directory: src
         run: |
-          flags="platform=macos production=yes debug_symbols=no accesskit=no"
+          flags="platform=macos production=yes debug_symbols=no accesskit=no angle=no vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
           jobs=$(sysctl -n hw.ncpu)
           if [ "${{ matrix.kind }}" = editor ]; then
             for a in x86_64 arm64; do scons $flags target=editor arch=$a -j$jobs; done
