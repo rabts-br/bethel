@@ -157,7 +157,7 @@ insert(M, '		const bool boot_logo_image = GLOBAL_DEF_BASIC("application/boot_spl
 # vídeo, "rodar cena atual" e splash próprio seguem como antes
 insert(M, "			if (!game_path.is_empty()) {\n				Node *scene = nullptr;\n", f"""			const bool bethel_animation = bool({SETTING}) && !game_path.is_empty() && !cmdline_tool && !movie_writer &&
 					DisplayServer::get_singleton()->get_name() != "headless" && OS::get_singleton()->get_cmdline_user_args().is_empty() &&
-					bool(GLOBAL_GET("application/boot_splash/show_image")) && String(GLOBAL_GET("application/boot_splash/image")).is_empty() &&
+					String(GLOBAL_GET("application/boot_splash/image")).is_empty() &&
 					local_game_path == ResourceUID::ensure_path(String(GLOBAL_GET("application/run/main_scene")));
 			const bool bethel_deferred = bethel_animation && bethel_splash_add(sml, BETHEL_SPLASH_GAME, local_game_path);
 
