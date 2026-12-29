@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 let project = path.resolve(process.argv[2] || process.env.BETHEL_PROJECT || process.cwd());
 
 /* ---------- arquivos, sempre dentro do projeto ---------- */
@@ -47,10 +47,10 @@ function engine() {
   if (!found) throw new Error('Não encontrei a Bethel. Instale em https://bethel.rabts.com/download/ ou defina BETHEL_PATH.');
   return found;
 }
-function run(args, seconds = 60) {
+function run(args, seconds = 60, command) {
   return new Promise((resolve, reject) => {
     let out = '', timedOut = false;
-    const child = spawn(engine(), ['--headless', ...args], {cwd: project, stdio: ['ignore', 'pipe', 'pipe']});
+    const child = spawn(command || engine(), command ? args : ['--headless', ...args], {cwd: project, stdio: ['ignore', 'pipe', 'pipe']});
     const keep = d => { out += d; if (out.length > 60000) out = out.slice(-40000); };
     child.stdout.on('data', keep); child.stderr.on('data', keep);
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, seconds * 1000);
@@ -60,6 +60,26 @@ function run(args, seconds = 60) {
 }
 const failures = text => text.split('\n').filter(l => /SCRIPT ERROR|^ERROR:|Parse Error/.test(l.trim()));
 async function imported() { if (!fs.existsSync(path.join(project, '.godot'))) await run(['--path', project, '--import'], 180); }
+
+/* ---------- teste do jogo (a Bethel grava um relatório e sai com erro se algo falhar) ---------- */
+const hasCommand = name => (process.env.PATH || '').split(path.delimiter).some(dir => dir && fs.existsSync(path.join(dir, name)));
+async function agentRun(flags, {screen = false, seconds = 180} = {}) {
+  needProject(); await imported();
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bethel-test-'));
+  const args = ['--path', project, '--fixed-fps', '60', '--', ...flags, `--bethel-out=${out}`];
+  // fotos precisam de tela: no Windows e no Mac há uma; no Linux sem tela usamos o xvfb, se existir
+  const linux = process.platform === 'linux', display = !linux || process.env.DISPLAY || process.env.WAYLAND_DISPLAY;
+  let command = engine(), full = ['--headless', ...args];
+  if (screen && display) full = args;
+  else if (screen && hasCommand('xvfb-run')) { command = 'xvfb-run'; full = ['-a', '-s', '-screen 0 1920x1080x24', engine(), '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', ...args]; }
+  const r = await run(full, seconds, command);
+  let report;
+  try { report = JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8')); }
+  catch { throw new Error(r.timedOut ? 'O jogo não terminou a tempo.' : 'Sem relatório: atualize a Bethel em https://bethel.rabts.com/download/\n' + r.output.slice(-3000)); }
+  const images = report.screenshots.slice(0, 6).map(file => ({type: 'image', mimeType: 'image/png', data: fs.readFileSync(file).toString('base64')}));
+  fs.rmSync(out, {recursive: true, force: true});
+  return {report, images};
+}
 
 /* ---------- ponte com o editor aberto ---------- */
 function editor(command, params = {}) {
@@ -334,6 +354,19 @@ tool('run_script', 'Executa um script que estende SceneTree (testes, geração d
   const r = await run(['--path', project, '--script', String(p)], 180);
   return {exit_code: r.code, timed_out: r.timedOut, output: r.output.slice(-12000)};
 });
+tool('check_project', 'Abre o projeto e carrega todos os scripts e cenas; devolve os erros com arquivo e linha.', {}, [], async () => {
+  const {report} = await agentRun(['--bethel-check']);
+  return {ok: report.ok, errors: report.errors, warnings: report.warnings, failures: report.failures};
+});
+tool('test_game', 'Joga e confere o jogo: roda um plano de passos, fotografa a tela e devolve erros, falhas, fotos e a árvore de nós. Passos: {"wait":30}, {"press":"ui_right"}, {"release":"ui_right"}, {"tap":"ui_accept"}, {"key":"Space"}, {"click":[x,y]}, {"shot":"nome"}, {"expect":{"node":"Heroi","property":"position:x","greater_than":100}} (também equals e less_than). 60 quadros = 1 segundo.',
+  {steps: {type: 'array', description: 'Plano; sem ele espera 1 s e fotografa', items: {type: 'object'}}, max_frames: {type: 'number', description: 'Limite de quadros (padrão 3600)'}}, [], async ({steps, max_frames}) => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bethel-plan-')), 'plan.json');
+  fs.writeFileSync(file, JSON.stringify({steps: steps || [], max_frames: max_frames || 3600}));
+  const {report, images} = await agentRun([`--bethel-test=${file}`], {screen: true});
+  fs.rmSync(path.dirname(file), {recursive: true, force: true});
+  const {screenshots, ...rest} = report;
+  return {content: [{type: 'text', text: JSON.stringify(rest, null, 2)}, ...images]};
+});
 tool('export_project', 'Exporta o jogo usando um preset de export_presets.cfg (precisa dos modelos de exportação instalados).', {preset: str('Nome do preset, ex.: Web'), output: str('Arquivo de saída dentro do projeto, ex.: build/web/index.html'), debug: {type: 'boolean'}}, ['preset', 'output'], async ({preset, output, debug}) => {
   needProject(); await imported();
   const full = inside(output); fs.mkdirSync(path.dirname(full), {recursive: true});
@@ -377,7 +410,7 @@ const send = message => process.stdout.write(JSON.stringify({jsonrpc: '2.0', ...
 async function handle({id, method, params}) {
   if (id === undefined) return;   // notificações não pedem resposta
   if (method === 'initialize') return send({id, result: {protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: {tools: {}}, serverInfo: {name: 'bethel', version: VERSION},
-    instructions: 'Ferramentas para criar jogos na engine Bethel. Cenas (.tscn) e scripts (.gd, GDScript) são texto. Comece com project_info, teste com check_scripts e run_project.'}});
+    instructions: 'Ferramentas para criar jogos na engine Bethel. Cenas (.tscn) e scripts (.gd, GDScript) são texto. Comece com project_info, confira com check_project e jogue com test_game (devolve fotos).'}});
   if (method === 'ping') return send({id, result: {}});
   if (method === 'tools/list') return send({id, result: {tools: tools.map(({handler, ...t}) => t)}});
   if (method === 'tools/call') {
@@ -388,7 +421,7 @@ async function handle({id, method, params}) {
       const missing = (found.inputSchema.required || []).filter(k => args[k] === undefined);
       if (missing.length) throw new Error(`Faltou informar: ${missing.join(', ')}`);
       const result = await found.handler(args);
-      return send({id, result: {content: [{type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result, null, 2)}]}});
+      return send({id, result: {content: result?.content && Array.isArray(result.content) ? result.content : [{type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result, null, 2)}]}});
     } catch (error) {
       return send({id, result: {content: [{type: 'text', text: error.message}], isError: true}});
     }

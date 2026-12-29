@@ -69,7 +69,36 @@ BETHEL --headless --path ./jogo --export-release &quot;Web&quot; ../saida/index.
 </pre>
 <p>A pasta de saída precisa existir. Erros de script saem como &quot;SCRIPT ERROR&quot;; o código de saída</p>
 <p>nem sempre é diferente de zero, então leia a saída.</p>
-<h2>4. Exportar para Web</h2>
+<h2>4. Testar o jogo (ver a tela e conferir o resultado)</h2>
+<p>Carregar tudo e listar os erros com arquivo e linha (rode `--import` antes):</p>
+<pre>
+BETHEL --headless --path ./jogo -- --bethel-check --bethel-out=relatorio
+</pre>
+<p>Jogar um plano, tirar fotos e conferir:</p>
+<pre>
+BETHEL --path ./jogo --fixed-fps 60 -- --bethel-test=plano.json --bethel-out=relatorio
+</pre>
+<p>plano.json:</p>
+<pre>
+{&quot;steps&quot;: [
+  {&quot;wait&quot;: 30},
+  {&quot;shot&quot;: &quot;inicio&quot;},
+  {&quot;press&quot;: &quot;ui_right&quot;}, {&quot;wait&quot;: 60}, {&quot;release&quot;: &quot;ui_right&quot;},
+  {&quot;tap&quot;: &quot;ui_accept&quot;},
+  {&quot;click&quot;: [100, 40]},
+  {&quot;shot&quot;: &quot;depois&quot;},
+  {&quot;expect&quot;: {&quot;node&quot;: &quot;Heroi&quot;, &quot;property&quot;: &quot;position:x&quot;, &quot;greater_than&quot;: 100}}
+]}
+</pre>
+<p>Passos: wait (quadros; 60 = 1 s), press/release/tap (ações do InputMap), key (ex.: &quot;Space&quot;),</p>
+<p>click ([x, y] nas coordenadas do jogo), shot (nome da foto), expect (node relativo à cena</p>
+<p>principal; property; equals, greater_than ou less_than).</p>
+<p>O código de saída é 0 só se não houve erro nem falha. `relatorio/report.json` (também impresso</p>
+<p>na linha que começa com BETHEL_REPORT) traz: ok, errors (file, line, message), warnings,</p>
+<p>failures, screenshots, states (árvore de nós em cada shot) e output.</p>
+<p>As fotos precisam de tela: no Linux sem tela use `xvfb-run -a BETHEL --rendering-driver opengl3 ...`.</p>
+<p>Com `--headless` o teste roda igual, só sem fotos.</p>
+<h2>5. Exportar para Web</h2>
 <p>export_presets.cfg na raiz do projeto:</p>
 <pre>
 [preset.0]
@@ -86,12 +115,13 @@ variant/thread_support=false
 </pre>
 <p>Plataformas com modelo publicado: &quot;Web&quot;, &quot;Windows Desktop&quot;, &quot;Linux&quot;.</p>
 <p>Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.</p>
-<h2>5. Conector MCP (opcional)</h2>
+<h2>6. Conector MCP (opcional)</h2>
 <p>https://bethel.rabts.com/mcp/bethel-mcp.mjs (Node 18+, sem dependências)</p>
 <pre>
 claude mcp add bethel -- node /caminho/bethel-mcp.mjs
 </pre>
 <p>Variável BETHEL_PATH aponta para o executável portátil.</p>
+<p>Ferramentas check_project e test_game fazem o passo 4 e devolvem as fotos para o agente.</p>
 <h2>Abertura &quot;made with bethel&quot;</h2>
 <p>Os jogos mostram a abertura por padrão. Ela não roda com --headless.</p>
 <p>Para desligar, em project.godot:</p>

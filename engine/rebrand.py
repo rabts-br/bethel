@@ -117,6 +117,7 @@ put(SRC / "main/bethel_splash_data.h", "#pragma once\n// Gerado por engine/rebra
     + bytes_c("BETHEL_SPLASH_GAME", (SPLASH / "game.gd").read_bytes() + b"\0")
     + bytes_c("BETHEL_SPLASH_APP", (SPLASH / "app.gd").read_bytes() + b"\0")
     + bytes_c("BETHEL_UPDATE", UPDATE.encode() + b"\0")
+    + bytes_c("BETHEL_AGENT", (SPLASH / "agent.gd").read_bytes() + b"\0")
     + bytes_c("BETHEL_SPLASH_FONT", (SPLASH / "PlusJakartaSans.ttf").read_bytes()))
 
 M = "main/main.cpp"
@@ -210,6 +211,41 @@ write(M, s.replace(call, call + """#ifdef TOOLS_ENABLED
 """))
 # a rede vem ligada, para o aviso de atualização e a loja funcionarem desde o primeiro uso
 sub("editor/settings/editor_settings.cpp", r"int network_mode = 0;", "int network_mode = 1;")
+
+# teste por agentes: ligado só por argumento de linha de comando, e só no editor/portátil
+insert(M, "static bool bethel_splash_add(SceneTree *p_tree, const unsigned char *p_source, const String &p_next) {", """#ifdef TOOLS_ENABLED
+static void bethel_agent_add(SceneTree *p_tree) {
+	bool wanted = false;
+	for (const String &arg : OS::get_singleton()->get_cmdline_user_args()) {
+		wanted = wanted || arg == "--bethel-check" || arg.begins_with("--bethel-test=");
+	}
+	if (!wanted) {
+		return;
+	}
+	Object *object = ClassDB::instantiate(SNAME("GDScript"));
+	Ref<Script> agent_script = Ref<Script>(Object::cast_to<Script>(object));
+	if (agent_script.is_null()) {
+		return;
+	}
+	agent_script->set_source_code(String::utf8((const char *)BETHEL_AGENT));
+	if (agent_script->reload() != OK) {
+		return;
+	}
+	Node *node = memnew(Node);
+	node->set_script(agent_script);
+	p_tree->get_root()->add_child(node);
+}
+#endif
+
+""", before=True)
+# entra antes dos autoloads, para os erros deles também serem recolhidos
+anchor = "			if (!game_path.is_empty() || !script.is_empty()) {\n"
+insert(M, anchor, """#ifdef TOOLS_ENABLED
+			if (!editor && !project_manager && script.is_empty()) {
+				bethel_agent_add(sml);
+			}
+#endif
+""", before=True)
 
 # imagem estática lisa, na mesma cor da animação, para não aparecer logo duas vezes
 sub("main/main_builders.py", r"boot_splash_bg_color = Color\(0\.14, 0\.14, 0\.14\)", "boot_splash_bg_color = Color(0.043137, 0.043137, 0.058824)")

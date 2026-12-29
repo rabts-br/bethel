@@ -36,6 +36,10 @@ try {
   await call('write_file', {path: 'res://ruim.gd', content: 'extends Node\nfunc x(:\n'});
   assert.strictEqual((await call('check_scripts')).ok, false);
   fs.rmSync(path.join(dir, 'ruim.gd'));
+  assert.ok((await call('check_project')).ok);
+  const played = (await rpc('tools/call', {name: 'test_game', arguments: {steps: [{wait: 5}, {shot: 'tela'}, {expect: {node: '.', property: 'name', equals: 'Main'}}]}})).result;
+  assert.ok(!played.isError && JSON.parse(played.content[0].text).ok, played.content[0].text);
+  console.log('ok test_game, imagens:', played.content.filter(c => c.type === 'image').length);
   await call('editor_status', {}, true);
   await call('install_editor_bridge');
 

@@ -50,7 +50,39 @@ main.gd:
 A pasta de saída precisa existir. Erros de script saem como "SCRIPT ERROR"; o código de saída
 nem sempre é diferente de zero, então leia a saída.
 
-## 4. Exportar para Web
+## 4. Testar o jogo (ver a tela e conferir o resultado)
+
+Carregar tudo e listar os erros com arquivo e linha (rode `--import` antes):
+
+    BETHEL --headless --path ./jogo -- --bethel-check --bethel-out=relatorio
+
+Jogar um plano, tirar fotos e conferir:
+
+    BETHEL --path ./jogo --fixed-fps 60 -- --bethel-test=plano.json --bethel-out=relatorio
+
+plano.json:
+
+    {"steps": [
+      {"wait": 30},
+      {"shot": "inicio"},
+      {"press": "ui_right"}, {"wait": 60}, {"release": "ui_right"},
+      {"tap": "ui_accept"},
+      {"click": [100, 40]},
+      {"shot": "depois"},
+      {"expect": {"node": "Heroi", "property": "position:x", "greater_than": 100}}
+    ]}
+
+Passos: wait (quadros; 60 = 1 s), press/release/tap (ações do InputMap), key (ex.: "Space"),
+click ([x, y] nas coordenadas do jogo), shot (nome da foto), expect (node relativo à cena
+principal; property; equals, greater_than ou less_than).
+
+O código de saída é 0 só se não houve erro nem falha. `relatorio/report.json` (também impresso
+na linha que começa com BETHEL_REPORT) traz: ok, errors (file, line, message), warnings,
+failures, screenshots, states (árvore de nós em cada shot) e output.
+As fotos precisam de tela: no Linux sem tela use `xvfb-run -a BETHEL --rendering-driver opengl3 ...`.
+Com `--headless` o teste roda igual, só sem fotos.
+
+## 5. Exportar para Web
 
 export_presets.cfg na raiz do projeto:
     [preset.0]
@@ -68,11 +100,12 @@ export_presets.cfg na raiz do projeto:
 Plataformas com modelo publicado: "Web", "Windows Desktop", "Linux".
 Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.
 
-## 5. Conector MCP (opcional)
+## 6. Conector MCP (opcional)
 
 https://bethel.rabts.com/mcp/bethel-mcp.mjs (Node 18+, sem dependências)
     claude mcp add bethel -- node /caminho/bethel-mcp.mjs
 Variável BETHEL_PATH aponta para o executável portátil.
+Ferramentas check_project e test_game fazem o passo 4 e devolvem as fotos para o agente.
 
 ## Abertura "made with bethel"
 
