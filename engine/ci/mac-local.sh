@@ -9,7 +9,17 @@ export PYTHONDONTWRITEBYTECODE=1
 
 [ -d repo ] || git clone -q --depth 1 https://github.com/rabts-br/bethel.git repo
 git -C repo pull -q
-[ -x venv/bin/scons ] || { python3 -m venv venv; venv/bin/pip -q install scons zstandard; }
+# o SCons pede Python 3.10+; se o do sistema for mais antigo, baixa um só para esta pasta
+export UV_CACHE_DIR="$B/uv-cache" UV_PYTHON_INSTALL_DIR="$B/python"
+if ! venv/bin/python -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+  if [ ! -x uv/uv ]; then
+    mkdir -p uv
+    curl -sSfL "https://github.com/astral-sh/uv/releases/latest/download/uv-$(uname -m | sed s/arm64/aarch64/)-apple-darwin.tar.gz" | tar xz -C uv --strip-components=1
+  fi
+  rm -rf venv
+  uv/uv venv -q --seed --python 3.12 venv
+fi
+[ -x venv/bin/scons ] || venv/bin/pip -q install scons zstandard
 [ -d MoltenVK ] || curl -sSfL https://github.com/KhronosGroup/MoltenVK/releases/latest/download/MoltenVK-macos.tar | tar x
 
 if [ ! -f "src-$V/.bethel-pronto" ]; then
