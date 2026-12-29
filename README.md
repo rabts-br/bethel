@@ -23,3 +23,9 @@ A automação (`.github/workflows/build.yml`) procura versões novas quatro veze
 O Godot Engine é Copyright (c) 2014-present Godot Engine contributors e (c) 2007-2014 Juan Linietsky,
 Ariel Manzur, sob a licença MIT. A Rabts não é afiliada ao projeto Godot nem endossada por ele.
 Fonte Plus Jakarta Sans: OFL (`brand/FONT-LICENSE.txt`). Personagem da página: Microsoft Rocketbox (MIT).
+
+## Conector MCP para agentes
+
+`site/mcp/bethel-mcp.mjs` (arquivo único, Node 18+). Teste de ponta a ponta:
+
+    BETHEL_PATH=/caminho/do/editor node tests/mcp.test.mjs

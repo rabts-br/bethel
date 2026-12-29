@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import * as CANNON from 'cannon-es';
-import {buildForest, HAZE} from './forest.js?v=14';
+import {buildForest, HAZE} from './forest.js?v=16';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const story = $('#story'), stick = story.querySelector('.stick'), canvas = $('#hero3d');

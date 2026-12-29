@@ -78,11 +78,27 @@ func _physics_process(delta):
 </ol>
 <p>Android precisa do Android SDK. iOS precisa de um Mac com Xcode. Consoles exigem registro na fabricante e uma empresa de portabilidade.</p>
 
-<h2 id="agentes">Agentes de IA e automação</h2>
-<p>Cenas (<code>.tscn</code>), scripts (<code>.gd</code>) e configurações são texto, então um assistente pode ler e editar o projeto diretamente. A engine também roda sem janela:</p>
-<pre><code>bethel --headless --path ./jogo --script res://testes.gd
+<h2 id="agentes">Agentes de IA</h2>
+<p>O conector da Bethel usa o padrão MCP. Com ele o agente cria o projeto, escreve cenas e scripts, roda o jogo, lê os erros, exporta e mexe no editor aberto.</p>
+<ol>
+<li>Instale a Bethel e o <a href="https://nodejs.org/">Node.js</a> 18 ou mais novo.</li>
+<li>Baixe o <a href="../mcp/bethel-mcp.mjs" download>bethel-mcp.mjs</a>.</li>
+<li>Ligue no agente, dentro da pasta do jogo:</li>
+</ol>
+<pre><code>claude mcp add bethel -- node "$HOME/Downloads/bethel-mcp.mjs"</code></pre>
+<p>Em agentes configurados por arquivo, informe o caminho do conector e o da pasta do jogo:</p>
+<pre><code>{"mcpServers": {"bethel": {
+  "command": "node",
+  "args": ["/caminho/bethel-mcp.mjs", "/caminho/do/jogo"]
+}}}</code></pre>
+<p>Se a Bethel não estiver no local padrão de instalação, defina a variável <code>BETHEL_PATH</code> com o caminho do executável.</p>
+<h3>Controlar o editor aberto</h3>
+<p>Peça ao agente para instalar a ponte do editor (<code>install_editor_bridge</code>) e reabra o projeto. A ponte só aceita conexões do próprio computador e exige uma senha criada no projeto.</p>
+<p><b>Atenção:</b> rodar o jogo executa o código do projeto no seu computador. Use com projetos em que você confia.</p>
+<h3>Sem o conector</h3>
+<p>Cenas (<code>.tscn</code>) e scripts (<code>.gd</code>) são texto, e a engine roda sem janela:</p>
+<pre><code>bethel --headless --path ./jogo --quit-after 120
 bethel --headless --path ./jogo --export-release "Linux" ./saida/jogo</code></pre>
-<p>O script passado a <code>--script</code> precisa estender <code>SceneTree</code> e chamar <code>quit()</code> ao terminar.</p>
 </main>
 </div>
 <footer><span>© 2026 Rabts</span><a href="../licencas/">Créditos</a></footer>
