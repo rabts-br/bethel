@@ -16,13 +16,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="#top" aria-label="Bethel"><img src="bethel-mark-white.svg" alt="" width="24" height="24">bethel</a>
-  <nav><a href="#story" data-i18n="nav1">Criação</a><a href="#fisica" data-i18n="nav2">Física</a><a href="#recursos" data-i18n="nav3">Recursos</a><a href="#telas" data-i18n="nav4">Plataformas</a><a href="docs/" data-i18n="nav5">Documentação</a></nav>
+  <nav><a href="#story" data-i18n="nav1">Criação</a><a href="#fisica" data-i18n="nav2">Física</a><a href="#agentes" data-i18n="nav6">Agentes</a><a href="#recursos" data-i18n="nav3">Recursos</a><a href="#telas" data-i18n="nav4">Plataformas</a><a href="docs/" data-i18n="nav5">Documentação</a></nav>
   <select id="lang" aria-label="Idioma / Language"><option value="pt">PT</option><option value="en">EN</option><option value="es">ES</option></select>
   <a class="cta sm" href="download/" data-i18n="early">Baixar</a>
 </header>
@@ -74,6 +74,33 @@
     <ul class="support">
       <li data-i18n="t1">GDScript</li><li data-i18n="t2">Física 2D e 3D</li><li data-i18n="t3">Animação</li><li data-i18n="t4">Partículas</li><li data-i18n="t5">Shaders</li><li data-i18n="t6">Multiplayer</li><li data-i18n="t7">Realidade virtual (OpenXR)</li><li data-i18n="t8">Importa glTF, FBX e Blender</li>
     </ul>
+  </div>
+</section>
+
+<!-- agentes -->
+<section class="agents" id="agentes">
+  <div class="wrap">
+    <h2 data-i18n="agT">Conecte o seu <em>agente</em>.</h2>
+    <p class="sub" data-i18n="agS">Use o assistente de IA que você já tem. Você descreve o jogo e ele constrói: cria as cenas, escreve o código, roda, corrige os erros e exporta.</p>
+    <ul class="logos"><li><img src="agents/claude.svg" alt="" width="40" height="40" loading="lazy"><span>Claude</span></li><li><img src="agents/chatgpt.svg" alt="" width="40" height="40" loading="lazy"><span>ChatGPT</span></li><li><img src="agents/gemini.svg" alt="" width="40" height="40" loading="lazy"><span>Gemini</span></li><li><img src="agents/grok.svg" alt="" width="40" height="40" loading="lazy"><span>Grok</span></li><li><img src="agents/hermes.svg" alt="" width="40" height="40" loading="lazy"><span>Hermes</span></li><li><img src="agents/cursor.svg" alt="" width="40" height="40" loading="lazy"><span>Cursor</span></li><li><img src="agents/copilot.svg" alt="" width="40" height="40" loading="lazy"><span>Copilot</span></li><li><img src="agents/openclaw.svg" alt="" width="40" height="40" loading="lazy"><span>OpenClaw</span></li></ul>
+    <ol class="steps">
+      <li><b>1</b><h3 data-i18n="ag1t">Abra o projeto no agente</h3><p data-i18n="ag1">Crie um projeto na Bethel e abra a pasta dele no seu assistente.</p></li>
+      <li><b>2</b><h3 data-i18n="ag2t">Cole a instrução</h3><p data-i18n="ag2">Ela ensina o agente a testar e exportar pela linha de comando.</p></li>
+      <li><b>3</b><h3 data-i18n="ag3t">Peça o jogo</h3><p data-i18n="ag3">Diga o que quer jogar e acompanhe o resultado no editor.</p></li>
+    </ol>
+    <div class="connect">
+      <div class="prompt">
+        <p id="agPrompt" data-i18n="agP">Este é um projeto da engine Bethel. Cenas (.tscn) e scripts (.gd, GDScript) são arquivos de texto, e você pode criar e editar todos. Para testar, rode: bethel --headless --path . --quit-after 120 e corrija os erros que aparecerem. Para exportar: bethel --headless --path . --export-release "Web" saida/index.html. Agora crie o seguinte jogo:</p>
+        <button id="agCopy" data-i18n="agC">Copiar instrução</button>
+      </div>
+      <pre class="code" aria-hidden="true">$ bethel --headless --path ./jogo --script res://testes.gd
+<b>✓ 24 testes passaram</b>
+
+$ bethel --headless --path ./jogo \
+    --export-release "Web" ./saida/index.html
+<b>✓ exportado</b></pre>
+    </div>
+    <p class="fine" data-i18n="agF">Funciona com agentes que leem e editam arquivos e executam comandos no seu computador. As marcas pertencem aos respectivos donos.</p>
   </div>
 </section>
 
@@ -133,16 +160,7 @@
       <article><h3 data-i18n="g5t">Interface</h3><p data-i18n="g5">Controles que se ajustam a qualquer tela, temas e tradução embutida.</p></article>
       <article><h3 data-i18n="g6t">Multiplayer</h3><p data-i18n="g6">Rede de alto nível com chamadas remotas e sincronização de cenas.</p></article>
     </div>
-    <article class="feat">
-      <div><h2 data-i18n="s3t">Feita para <em>agentes</em>.</h2><p data-i18n="s3">Projetos, cenas e scripts são arquivos de texto, e a engine roda sem janela. Um assistente de IA consegue escrever, testar e exportar o jogo pela linha de comando.</p>
-        <ul><li data-i18n="s3a">Modo sem interface para testes automáticos</li><li data-i18n="s3b">Exportação por comando, pronta para esteiras de compilação</li></ul></div>
-      <pre class="code" aria-hidden="true">$ bethel --headless --path ./jogo --script res://testes.gd
-<b>✓ 24 testes passaram</b>
 
-$ bethel --headless --path ./jogo \
-    --export-release "Web" ./saida/index.html
-<b>✓ exportado</b></pre>
-    </article>
   </div>
 </section>
 
@@ -175,13 +193,18 @@ $ bethel --headless --path ./jogo \
       <h3 class="rel-t" data-i18n="relT">Últimas versões</h3>
       <ul class="rel" id="relL"></ul>
     </div>
+  </div>
+</section>
+
+<section class="light faqs" id="perguntas">
+  <div class="wrap">
+    <h2 data-i18n="qT">Perguntas frequentes</h2>
     <div class="faq">
-      <h3 data-i18n="qT">Perguntas frequentes</h3>
-      <details><summary data-i18n="q1">A Bethel é gratuita?</summary><p data-i18n="a1">Sim. Baixar e usar não custa nada, e não há cobrança por jogo vendido.</p></details>
-      <details><summary data-i18n="q2">Posso vender o meu jogo?</summary><p data-i18n="a2">Pode. O jogo é seu, inclusive para fins comerciais.</p></details>
-      <details><summary data-i18n="q3">Preciso saber programar?</summary><p data-i18n="a3">Ajuda, mas dá para começar sem. GDScript é simples e a documentação começa do zero.</p></details>
-      <details><summary data-i18n="q4">Funciona em computador simples?</summary><p data-i18n="a4">O editor é leve. Para máquinas antigas há o modo de renderização compatível.</p></details>
-      <details><summary data-i18n="q5">Como recebo as atualizações?</summary><p data-i18n="a5">Cada nova versão, estável ou de testes, aparece na página de download.</p></details>
+      <details name="faq" open><summary data-i18n="q1">A Bethel é gratuita?</summary><p data-i18n="a1">Sim. Baixar e usar não custa nada, e não há cobrança por jogo vendido.</p></details>
+      <details name="faq"><summary data-i18n="q2">Posso vender o meu jogo?</summary><p data-i18n="a2">Pode. O jogo é seu, inclusive para fins comerciais.</p></details>
+      <details name="faq"><summary data-i18n="q3">Preciso saber programar?</summary><p data-i18n="a3">Ajuda, mas dá para começar sem. GDScript é simples e a documentação começa do zero.</p></details>
+      <details name="faq"><summary data-i18n="q4">Funciona em computador simples?</summary><p data-i18n="a4">O editor é leve. Para máquinas antigas há o modo de renderização compatível.</p></details>
+      <details name="faq"><summary data-i18n="q5">Como recebo as atualizações?</summary><p data-i18n="a5">Cada nova versão, estável ou de testes, aparece na página de download.</p></details>
     </div>
   </div>
 </section>
@@ -196,8 +219,8 @@ $ bethel --headless --path ./jogo \
 
 <footer><a class="by" href="https://rabts.com/"><span data-i18n="by">um produto</span><img src="rabts.png" alt="Rabts" width="70" height="24"></a><a href="https://hop.rabts.com/" data-i18n="hop">Conheça também o Hop</a><a href="docs/" data-i18n="nav5">Documentação</a><a data-mail href="mailto:hello@rabts.com">hello@rabts.com</a><span>© 2026 Rabts</span></footer>
 <script src="gsap.min.js" defer></script><script src="ScrollTrigger.min.js" defer></script>
-<script src="app.js?v=13" defer></script>
-<script type="module" src="story.js?v=13"></script>
-<script type="module" src="physics.js?v=13"></script>
+<script src="app.js?v=15" defer></script>
+<script type="module" src="story.js?v=15"></script>
+<script type="module" src="physics.js?v=15"></script>
 </body>
 </html>

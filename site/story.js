@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import * as CANNON from 'cannon-es';
-import {buildForest, HAZE} from './forest.js?v=13';
+import {buildForest, HAZE} from './forest.js?v=14';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const story = $('#story'), stick = story.querySelector('.stick'), canvas = $('#hero3d');
@@ -449,11 +449,13 @@ async function start() {
     if (count !== got) { got = count; $('#coinN').textContent = `${got}/${coins.length}`; }
 
     /* cenário e céu */
-    world.visible = s > AT.fall - .02;
+    /* a floresta só existe depois que a queda começa: sobe do chão junto com o céu */
+    const rise = smooth(span(s, AT.fall + .008, AT.fall + .065));
+    world.visible = rise > 0; world.position.y = (rise - 1) * 18;
     stage.visible = s < AT.fall + .06;
     const gone = span(s, AT.fall, AT.fall + .05);
     disc.material.opacity = 1 - gone; disc.scale.setScalar(1 - gone * .6); grid.material.opacity = .45 * (1 - gone);
-    const night = span(s, AT.fall, AT.fall + .06);
+    const night = span(s, AT.fall, AT.fall + .045);
     stick.style.setProperty('--night-k', night.toFixed(3));
     stick.classList.toggle('dark', night > .5);
     forestry.sky.visible = night > 0; forestry.sky.material.uniforms.alpha.value = night;
