@@ -1,28 +1,24 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bethel para agentes de IA</title>
-<meta name="description" content="Baixe a Bethel portátil com um comando e crie jogos sem abrir janela.">
+<meta name="description" content="Baixe a Bethel com um comando e crie jogos sem abrir janela.">
 <link rel="icon" href="../bethel-icon.svg">
-<style>
-body{margin:0;background:#07081a;color:#e9e8fb;font:16px/1.6 system-ui,sans-serif;padding:clamp(20px,5vw,56px)}
-main{max-width:860px;margin:0 auto}
-h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.03em}
-h2{margin-top:40px;font-size:22px}
-p{margin:6px 0;color:#c6c7e8}
-a{color:#a99dff}
-pre{background:#0f1130;border:1px solid #262a63;border-radius:12px;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 ui-monospace,monospace;color:#f4f3ff}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../pagina.css?v=1">
 </head>
 <body>
+<header><a class="brand" href="../"><img src="../bethel-icon.svg" alt="">bethel</a>
+<div class="links"><a href="../loja/">Loja</a><a href="../agentes/" aria-current=page>Agentes</a><a href="../docs/">Documentação</a><a class="dl" href="../download/">Baixar</a></div></header>
+<div class="grid">
+<nav><a href="#1-obter-a-versao-portatil-um-comando">Obter a versão portátil</a><a href="#2-criar-um-jogo">Criar um jogo</a><a href="#3-comandos-bethel-caminho-impresso-no-passo-1">Comandos</a><a href="#4-testar-o-jogo-ver-a-tela-e-conferir-o-resultado">Testar o jogo</a><a href="#5-exportar-para-web">Exportar para Web</a><a href="#6-conector-mcp-embutido-sem-node">Conector MCP</a><a href="#abertura-made-with-bethel">Abertura &quot;made with bethel&quot;</a></nav>
 <main>
-<p><a href="../">← Bethel</a> · <a href="../download/">Download</a> · <a href="/llms.txt">versão em texto puro (llms.txt)</a></p>
-<h1>Bethel Engine — guia para agentes de IA</h1>
+<div class="hero"><h1>Feita para <em>agentes</em></h1>
+<p class="lead">Sua IA baixa, cria, joga e confere o jogo sozinha. Esta página é o passo a passo que ela segue; <a href="/llms.txt">em texto puro aqui</a>.</p></div>
 <p>Motor de jogos 2D/3D. Tudo funciona por linha de comando, sem instalar e sem abrir janela.</p>
 <p>Projetos, cenas (.tscn) e scripts (.gd, GDScript) são arquivos de texto.</p>
-<h2>1. Obter a versão portátil (um comando)</h2>
+<h2 id="1-obter-a-versao-portatil-um-comando">1. Obter a versão portátil (um comando)</h2>
 <p>Linux x86_64:</p>
 <pre>
 curl -fsSL https://bethel.rabts.com/install.sh | sh -s -- --dir ./bethel --templates
@@ -33,11 +29,11 @@ curl -fsSL https://bethel.rabts.com/install.sh | sh -s -- --dir ./bethel --templ
 </pre>
 <p>O script confere o SHA-256, não pede administrador e imprime o caminho do executável:</p>
 <p>./bethel/bethel (Linux) ou .\bethel\Bethel_console.exe (Windows).</p>
-<p>`--templates` / `-Templates` baixa os modelos de exportação (só precisa para gerar o jogo pronto).</p>
+<p><code>--templates</code> / <code>-Templates</code> baixa os modelos de exportação (só precisa para gerar o jogo pronto).</p>
 <p>macOS: ainda não publicado.</p>
-<p>Sem o script: https://bethel.rabts.com/download/manifest.json lista cada arquivo com url, size e sha256.</p>
-<p>Depois de extrair, crie um arquivo vazio `_sc_` ao lado do executável (modo portátil).</p>
-<h2>2. Criar um jogo</h2>
+<p>Sem o script: <a href="https://bethel.rabts.com/download/manifest.json">https://bethel.rabts.com/download/manifest.json</a> lista cada arquivo com url, size e sha256.</p>
+<p>Depois de extrair, crie um arquivo vazio <code>_sc_</code> ao lado do executável (modo portátil).</p>
+<h2 id="2-criar-um-jogo">2. Criar um jogo</h2>
 <p>A partir de um modelo pronto (já jogável, com teste), sem internet:</p>
 <pre>
 BETHEL --bethel-new plataforma ./jogo
@@ -45,7 +41,7 @@ BETHEL --bethel-new corrida ./jogo
 BETHEL --bethel-new aventura ./jogo
 </pre>
 <p>Cada modelo traz main.gd, main.tscn, project.godot e plan.json (teste do passo 4).</p>
-<p>Loja Bethel (modelos e pacotes gratuitos, CC0): https://bethel.rabts.com/loja/</p>
+<p>Loja Bethel (modelos e pacotes gratuitos, CC0): <a href="https://bethel.rabts.com/loja/">https://bethel.rabts.com/loja/</a></p>
 <pre>
 BETHEL --bethel-store list
 BETHEL --bethel-store install sons-de-jogo ./jogo
@@ -72,7 +68,7 @@ extends Node2D
 func _ready() -&gt; void:
     print(&quot;rodando&quot;)
 </pre>
-<h2>3. Comandos (BETHEL = caminho impresso no passo 1)</h2>
+<h2 id="3-comandos-bethel-caminho-impresso-no-passo-1">3. Comandos (BETHEL = caminho impresso no passo 1)</h2>
 <pre>
 BETHEL --headless --path ./jogo --import                      # importar recursos (rode antes de testar)
 BETHEL --headless --path ./jogo --quit-after 120              # rodar 120 quadros e sair
@@ -82,8 +78,8 @@ BETHEL --headless --path ./jogo --export-release &quot;Web&quot; ../saida/index.
 </pre>
 <p>A pasta de saída precisa existir. Erros de script saem como &quot;SCRIPT ERROR&quot;; o código de saída</p>
 <p>nem sempre é diferente de zero, então leia a saída.</p>
-<h2>4. Testar o jogo (ver a tela e conferir o resultado)</h2>
-<p>Carregar tudo e listar os erros com arquivo e linha (rode `--import` antes):</p>
+<h2 id="4-testar-o-jogo-ver-a-tela-e-conferir-o-resultado">4. Testar o jogo (ver a tela e conferir o resultado)</h2>
+<p>Carregar tudo e listar os erros com arquivo e linha (rode <code>--import</code> antes):</p>
 <pre>
 BETHEL --headless --path ./jogo -- --bethel-check --bethel-out=relatorio
 </pre>
@@ -106,12 +102,12 @@ BETHEL --path ./jogo --fixed-fps 60 -- --bethel-test=plano.json --bethel-out=rel
 <p>Passos: wait (quadros; 60 = 1 s), press/release/tap (ações do InputMap), key (ex.: &quot;Space&quot;),</p>
 <p>click ([x, y] nas coordenadas do jogo), shot (nome da foto), expect (node relativo à cena</p>
 <p>principal; property; equals, greater_than ou less_than).</p>
-<p>O código de saída é 0 só se não houve erro nem falha. `relatorio/report.json` (também impresso</p>
+<p>O código de saída é 0 só se não houve erro nem falha. <code>relatorio/report.json</code> (também impresso</p>
 <p>na linha que começa com BETHEL_REPORT) traz: ok, errors (file, line, message), warnings,</p>
 <p>failures, screenshots, states (árvore de nós em cada shot) e output.</p>
-<p>As fotos precisam de tela: no Linux sem tela use `xvfb-run -a BETHEL --rendering-driver opengl3 ...`.</p>
-<p>Com `--headless` o teste roda igual, só sem fotos.</p>
-<h2>5. Exportar para Web</h2>
+<p>As fotos precisam de tela: no Linux sem tela use <code>xvfb-run -a BETHEL --rendering-driver opengl3 ...</code>.</p>
+<p>Com <code>--headless</code> o teste roda igual, só sem fotos.</p>
+<h2 id="5-exportar-para-web">5. Exportar para Web</h2>
 <p>export_presets.cfg na raiz do projeto:</p>
 <pre>
 [preset.0]
@@ -128,14 +124,14 @@ variant/thread_support=false
 </pre>
 <p>Plataformas com modelo publicado: &quot;Web&quot;, &quot;Windows Desktop&quot;, &quot;Linux&quot;.</p>
 <p>Teste o resultado Web por um servidor HTTP local, não abrindo o arquivo direto.</p>
-<h2>6. Conector MCP (embutido, sem Node)</h2>
+<h2 id="6-conector-mcp-embutido-sem-node">6. Conector MCP (embutido, sem Node)</h2>
 <pre>
 claude mcp add bethel -- BETHEL --bethel-mcp /caminho/do/jogo
 </pre>
 <p>Qualquer outro cliente MCP: comando = caminho da Bethel, argumentos = [&quot;--bethel-mcp&quot;, &quot;/caminho/do/jogo&quot;].</p>
 <p>Ferramentas: criar jogo por modelo, ler e escrever arquivos, check_project, test_game (devolve as fotos),</p>
 <p>exportar, loja e controle do editor aberto. Sem pasta, usa a pasta atual.</p>
-<h2>Abertura &quot;made with bethel&quot;</h2>
+<h2 id="abertura-made-with-bethel">Abertura &quot;made with bethel&quot;</h2>
 <p>Os jogos mostram a abertura por padrão. Ela não roda com --headless.</p>
 <p>Para desligar, em project.godot:</p>
 <pre>
@@ -144,5 +140,7 @@ boot_splash/bethel_animation=false
 
 </pre>
 </main>
+</div>
+<footer><span>Home of creation.</span><a href="../">bethel.rabts.com</a></footer>
 </body>
 </html>

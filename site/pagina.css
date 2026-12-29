@@ -1,0 +1,42 @@
+/* Estilo das páginas internas, no mesmo visual da documentação e do download */
+:root{--ink:#0b0b0f;--mute:#6e6e76;--line:rgba(11,11,15,.09);--roxo:#6d5cff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#fbfbfd;color:var(--ink);line-height:1.7}
+a{color:inherit}
+header,.grid,.wrap,footer{max-width:1040px;margin:0 auto;padding-left:20px;padding-right:20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none}
+.brand img{width:30px;height:30px}
+.links{display:flex;align-items:center;gap:18px;font-size:14px;font-weight:600}
+.links a{text-decoration:none;color:var(--mute)}
+.links a:hover,.links a[aria-current]{color:var(--ink)}
+.links .dl{background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;font-weight:700;font-size:13px}
+.hero{padding-top:44px;padding-bottom:8px}
+h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.04em;line-height:1.04}
+h1 em{font-family:'Instrument Serif',serif;font-weight:400;color:var(--roxo);letter-spacing:-.01em}
+.lead{font-size:17px;color:var(--mute);max-width:620px;margin-top:14px}
+h2{font-size:25px;letter-spacing:-.02em;margin:52px 0 12px}
+h3{font-size:17px;letter-spacing:-.01em}
+p,li{color:#3d3d45}
+main p{margin:6px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+.grid nav{position:sticky;top:20px;align-self:start;display:grid;gap:4px;margin-top:52px}
+.grid nav a{text-decoration:none;padding:7px 12px;border-radius:10px;font-size:14px;color:var(--mute)}
+.grid nav a:hover{background:#fff;color:var(--ink)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace}
+p code{font-size:.9em;background:#eeeef4;border-radius:6px;padding:1px 6px}
+pre{font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;background:var(--ink);color:#e4e4f2;border-radius:18px;padding:20px;overflow-x:auto;margin:14px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px -30px rgba(11,11,15,.35);transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 26px 50px -30px rgba(109,92,255,.55)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--ink)}
+.card .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card p{font-size:14.5px;line-height:1.6}
+.card code{display:block;background:#f1f1f7;border-radius:10px;padding:9px 12px;font-size:12px;overflow-x:auto;white-space:nowrap}
+.card small{color:var(--mute);font-size:12px}
+.btn{margin-top:auto;align-self:flex-start;background:var(--ink);color:#fff;text-decoration:none;border-radius:999px;padding:9px 20px;font-weight:700;font-size:13px}
+.btn:hover{background:var(--roxo)}
+footer{border-top:1px solid var(--line);margin-top:72px;padding-top:24px;padding-bottom:40px;display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);gap:0}.grid nav{position:static;display:flex;flex-wrap:wrap;margin-top:18px}.links a:not(.dl){display:none}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
