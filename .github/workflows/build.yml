@@ -64,8 +64,13 @@ jobs:
       - name: Código-fonte + marca Bethel
         shell: bash
         run: |
-          git clone -q --depth 1 --branch "${{ matrix.version }}" https://github.com/godotengine/godot.git src \
-            || git clone -q --depth 1 --branch "${{ matrix.version }}" https://github.com/godotengine/godot-builds.git src
+          v="${{ matrix.version }}"
+          case "$v" in
+            *-stable) git clone -q --depth 1 --branch "$v" https://github.com/godotengine/godot.git src ;;
+            # as versões de teste não têm marcação no repositório do código: vêm no pacote do lançamento
+            *) mkdir src
+               curl -sSfL "https://github.com/godotengine/godot-builds/releases/download/$v/godot-$v.tar.xz" | tar xJ -C src --strip-components=1 ;;
+          esac
           python engine/rebrand.py src
           pip install -q scons zstandard
       - name: Dependências do Linux

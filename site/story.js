@@ -28,11 +28,11 @@ async function start() {
 
   const gltf = await new GLTFLoader().loadAsync('hero.glb');
   const model = gltf.scene;
-
-  /* armas ficam de fora: ele luta com as mãos */
-  const drop = [];
-  model.traverse(o => { if (o.isMesh && /knife|crossbow|throwable/i.test(o.name)) drop.push(o); });
-  drop.forEach(o => o.removeFromParent());
+  /* a personagem vem em centímetros: ajusta para 2,5 de altura, com os pés no chão */
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model, true);
+  const SCALE = 2.5 / (bounds.max.y - bounds.min.y);
+  model.scale.multiplyScalar(SCALE);
 
   /* quatro versões da mesma malha, presas ao mesmo esqueleto */
   const meshes = []; model.traverse(o => { if (o.isMesh) meshes.push(o); });
@@ -44,36 +44,41 @@ async function start() {
   const twin = (m, mat) => {
     const t = m.isSkinnedMesh ? new THREE.SkinnedMesh(m.geometry, mat) : new THREE.Mesh(m.geometry, mat);
     m.parent.add(t); t.position.copy(m.position); t.quaternion.copy(m.quaternion); t.scale.copy(m.scale);
+    if (mat === clayMat || mat === wireMat) t.material = mat;
     if (m.isSkinnedMesh) t.bind(m.skeleton, m.bindMatrix);
     t.frustumCulled = false; return t;
   };
   for (const m of meshes) {
     m.frustumCulled = false;
-    m.material = m.material.clone(); m.material.clippingPlanes = [planes.tex];
+    const own = [m.material].flat().map(x => { const c = x.clone(); c.clippingPlanes = [planes.tex]; return c; });
+    m.material = Array.isArray(m.material) ? own : own[0];
     layer.tex.push(m); layer.clay.push(twin(m, clayMat)); layer.wire.push(twin(m, wireMat));
   }
 
   /* ossos desenhados como peças facetadas entre uma junta e a seguinte */
   const bones = {};
-  model.traverse(o => { const n = o.name.replace(/[._]/g, ''); if (n && !o.isMesh && !bones[n]) bones[n] = o; });
-  const DEFORM = ['hips', 'spine', 'chest', 'head', 'upperarml', 'lowerarml', 'wristl', 'handl', 'upperarmr', 'lowerarmr', 'wristr', 'handr', 'upperlegl', 'lowerlegl', 'footl', 'toesl', 'upperlegr', 'lowerlegr', 'footr', 'toesr'];
+  model.traverse(o => { if (o.isBone) bones[o.name.replace(/^Bip01_?/, '').replace(/_/g, '')] = o; });
+  const DEFORM = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'];
+  for (const side of ['L', 'R']) for (const part of ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot']) DEFORM.push(side + part);
+  const deform = new Set(DEFORM.map(n => bones[n]).filter(Boolean));
   const octa = new THREE.OctahedronGeometry(1, 0), up = new THREE.Vector3(0, 1, 0);
+  model.updateMatrixWorld(true);
+  const unit = 1 / bones.Pelvis.getWorldScale(new THREE.Vector3()).x; // unidades do osso por unidade do mundo
   const addBone = (parent, to, thick) => {
-    const len = to.length(); if (len < .02) return;
+    const len = to.length(); if (len < .02 * unit) return;
     const m = new THREE.Mesh(octa, boneMat);
-    m.position.copy(to).multiplyScalar(.5); m.quaternion.setFromUnitVectors(up, to.clone().normalize()); m.scale.set(thick, len / 2, thick);
+    m.position.copy(to).multiplyScalar(.5); m.quaternion.setFromUnitVectors(up, to.clone().normalize()); m.scale.set(thick * unit, len / 2, thick * unit);
     parent.add(m); layer.bone.push(m);
   };
-  for (const name of DEFORM) {
-    const b = bones[name]; if (!b) continue;
-    b.children.filter(c => DEFORM.includes(c.name.replace(/[._]/g, ''))).forEach(c => addBone(b, c.position, .07));
-    if (name === 'head') addBone(b, new THREE.Vector3(0, .5, 0), .19);
-    const joint = new THREE.Mesh(octa, boneMat); joint.scale.setScalar(.065); b.add(joint); layer.bone.push(joint);
+  for (const b of deform) {
+    b.children.filter(c => deform.has(c)).forEach(c => addBone(b, c.position, .055));
+    if (b === bones.Head) addBone(b, b.worldToLocal(b.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .34, 0))), .13);
+    const joint = new THREE.Mesh(octa, boneMat); joint.scale.setScalar(.045 * unit); b.add(joint); layer.bone.push(joint);
   }
 
   /* personagem: grupo que anda pelo mundo > corpo que gira na cambalhota */
   const hero = new THREE.Group(), body = new THREE.Group();
-  body.position.y = 1.1; model.position.y = -1.1; body.add(model); hero.add(body); scene.add(hero);
+  body.position.y = 1.25; model.position.y = -1.25 - bounds.min.y * SCALE; body.add(model); hero.add(body); scene.add(hero);
 
   const mixer = new THREE.AnimationMixer(model), acts = {};
   gltf.animations.forEach(a => acts[a.name] = mixer.clipAction(a));
@@ -84,7 +89,40 @@ async function start() {
     if (current) current.crossFadeTo(a, fade, false);
     current = a;
   };
-  anim('Idle');
+  anim('idle');
+
+  /* movimentos que a biblioteca não traz (pulo, soco, chute, cabeça): girados direto nos ossos,
+     em eixos da própria personagem, e desfeitos antes do quadro seguinte */
+  const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), axis = new THREE.Vector3(), pq = new THREE.Quaternion(), dq = new THREE.Quaternion();
+  const posed = new Map();
+  const turn = (name, around, angle) => {
+    const b = bones[name]; if (!b || !angle) return;
+    if (!posed.has(b)) posed.set(b, b.quaternion.clone());
+    hero.updateWorldMatrix(true, true);
+    axis.copy(around).applyQuaternion(hero.quaternion).applyQuaternion(b.parent.getWorldQuaternion(pq).invert()).normalize();
+    b.quaternion.premultiply(dq.setFromAxisAngle(axis, angle));
+  };
+  const undo = () => { posed.forEach((q, b) => b.quaternion.copy(q)); posed.clear(); };
+  const poseJump = k => {
+    turn('Spine', AX, .25 * k);
+    turn('LThigh', AX, -1.25 * k); turn('LCalf', AX, 1.5 * k);
+    turn('RThigh', AX, -.55 * k); turn('RCalf', AX, 1.1 * k);
+    turn('LUpperArm', AX, -1.1 * k); turn('RUpperArm', AX, -.7 * k);
+    turn('LForearm', AX, -.6 * k); turn('RForearm', AX, -.6 * k);
+  };
+  const posePunch = (arm, k) => {
+    const other = arm === 'R' ? 'L' : 'R';
+    turn('Spine1', AY, (arm === 'R' ? .5 : -.5) * k); turn('Spine', AX, .15 * k);
+    turn(arm + 'UpperArm', AX, -1.75 * k); turn(arm + 'Forearm', AX, -.15 * k);
+    turn(other + 'UpperArm', AX, -.5 * k); turn(other + 'Forearm', AX, -1.7 * k);
+  };
+  const poseKick = k => {
+    turn('Spine', AX, -.3 * k);
+    turn('RThigh', AX, -1.6 * k); turn('RCalf', AX, .5 * (1 - k) * Math.min(1, k * 4));
+    turn('LCalf', AX, .2 * k);
+    turn('LUpperArm', AX, -.7 * k); turn('RUpperArm', AX, .5 * k);
+  };
+  let strike = 'punchR', tuck = 0;
 
   /* linha de varredura que revela a próxima camada */
   const scan = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.12, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x7c6bff, side: THREE.DoubleSide, transparent: true}));
@@ -114,7 +152,7 @@ async function start() {
   const JUMPS = [{x: 8, h: 2.1}, {x: 17, h: 2.7, flip: true}];
   box(1.1, 1, 1.6, mat(0xff3d7f), 8, .5, 0);
   box(.5, 1.5, 1.6, mat(0xff3d7f), 17, .75, 0);
-  const FOES = [{x: 23, anim: 'Unarmed_Melee_Attack_Punch_A'}, {x: 27.5, anim: 'Unarmed_Melee_Attack_Punch_B'}, {x: 32, anim: 'Unarmed_Melee_Attack_Kick'}];
+  const FOES = [{x: 23, anim: 'punchR'}, {x: 27.5, anim: 'punchL'}, {x: 32, anim: 'kick'}];
   FOES.forEach(f => {
     const g = new THREE.Group(); g.position.set(f.x, 0, 0); world.add(g); f.g = g; f.down = 0;
     box(.8, .9, .8, mat(0x8b7bff), 0, .75, 0, g);
@@ -148,7 +186,7 @@ async function start() {
     if (!inPlay()) return;
     take();
     if ((a === 'jump' || a === 'flip') && y === 0) { vy = a === 'flip' ? 11.5 : 10; if (a === 'flip') flipT = .001; }
-    else if (a === 'attack' && attack <= 0) { attack = .5; anim(FOES[combo++ % 3].anim, true, .08, 1.5); hit(1.9); }
+    else if (a === 'attack' && attack <= 0) { attack = .5; strike = FOES[combo++ % 3].anim; hit(1.9); }
   };
   const MAP = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyK: 'flip', KeyJ: 'attack'};
   addEventListener('keydown', e => {
@@ -184,7 +222,6 @@ async function start() {
   new ResizeObserver(resize).observe(stick); resize();
 
   const eye = new THREE.Vector3(), cam = new THREE.Vector3(), tgt = new THREE.Vector3();
-  const saved = new THREE.Quaternion(); let turned = false;
   let frames = 0, spent = 0, first = true;
 
   function frame(dt, t) {
@@ -242,7 +279,7 @@ async function start() {
         y = 0; vy = 0; flipT = 0;
         for (const j of JUMPS) { const d = (x - j.x) / 2.4; if (Math.abs(d) < 1) { y = j.h * (1 - d * d); if (j.flip) flipT = (d + 1) / 2; } }
         for (const f of FOES) {
-          if (!f.down && speed > .3 && x > f.x - 1.7 && x < f.x) { f.down = .001; attack = .45; current = null; mixer.stopAllAction(); anim(f.anim, true, .05, 1.6); }
+          if (!f.down && speed > .3 && x > f.x - 1.7 && x < f.x) { f.down = .001; attack = .5; strike = f.anim; }
           if (x < f.x - 2.5) f.down = 0;
         }
       }
@@ -261,20 +298,21 @@ async function start() {
     body.rotation.x = flipT > 0 && flipT < 1 ? smooth(flipT) * Math.PI * 2 : 0;
 
     /* animação */
-    if (attack <= 0) {
-      if (s >= AT.fall && (s < AT.play || y > .05)) anim('Jump_Idle');
-      else if (s >= AT.play) {
-        if (Math.abs(speed) > 4) anim('Running_A', false, .15, clamp(Math.abs(speed) / 7, .8, 1.4));
-        else if (Math.abs(speed) > .35) anim('Walking_A');
-        else anim(x > LEVEL - .8 ? 'Cheer' : 'Unarmed_Idle');
-      } else anim(s >= AT.anim ? 'Cheer' : 'Idle', false, .3);
-    }
-    if (turned && bones.head) { bones.head.quaternion.copy(saved); turned = false; }
+    const air = s >= AT.fall && (s < AT.play || y > .05);
+    if (s >= AT.play) {
+      if (Math.abs(speed) > 3.5) anim('run', false, .15, clamp(Math.abs(speed) / 7, .8, 1.5));
+      else if (Math.abs(speed) > .35) anim('walk');
+      else anim(x > LEVEL - .8 ? 'cheer' : 'idle');
+    } else anim(air ? 'idle' : s >= AT.anim ? 'cheer' : 'idle', false, .3);
+    undo();
     mixer.update(dt);
-    if (bones.head && studio) {
-      saved.copy(bones.head.quaternion); turned = true;
-      bones.head.rotateY(look.x * .7); bones.head.rotateX(look.y * .35);
+    tuck = damp(tuck, air ? 1 : 0, 14, dt || 1);
+    if (tuck > .01) poseJump(tuck * (flipT > 0 && flipT < 1 ? 1.25 : .8));
+    if (attack > 0) {
+      const k = Math.sin(Math.PI * clamp(1 - attack / .5));
+      strike === 'kick' ? poseKick(k) : posePunch(strike === 'punchL' ? 'L' : 'R', k);
     }
+    if (studio) { turn('Head', AY, look.x * .6); turn('Head', AX, look.y * .3); turn('Spine2', AY, look.x * .12); }
 
     /* inimigos e moedas */
     for (const f of FOES) {
