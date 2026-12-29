@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentação · Bethel</title>
+<meta name="description" content="Guia de início da Bethel: instalar, criar um projeto, escrever scripts e exportar.">
+<link rel="icon" href="../bethel-icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0b0b0f;--mute:#6e6e76;--line:rgba(11,11,15,.09)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#fbfbfd;color:var(--ink);line-height:1.7}
+a{color:inherit}
+header,.grid,footer{max-width:1040px;margin:0 auto;padding-left:20px;padding-right:20px}
+header{display:flex;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none}.brand img{width:30px;height:30px}
+.dl{background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;text-decoration:none;font-weight:700;font-size:13px}
+.grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+nav{position:sticky;top:20px;align-self:start;display:grid;gap:4px;margin-top:36px}
+nav a{text-decoration:none;padding:7px 12px;border-radius:10px;font-size:14px;color:var(--mute)}nav a:hover{background:#fff;color:var(--ink)}
+h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.035em;margin:36px 0 8px}
+h2{font-size:25px;letter-spacing:-.02em;margin:52px 0 12px}
+p,li{color:#3d3d45}ol,ul{padding-left:20px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:#eeeef4;border-radius:6px;padding:1px 6px}
+pre{font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;background:var(--ink);color:#e4e4f2;border-radius:18px;padding:20px;overflow-x:auto;margin:14px 0}
+pre code{background:none;padding:0;color:inherit}
+footer{border-top:1px solid var(--line);margin-top:72px;padding-top:24px;padding-bottom:40px;display:flex;gap:18px;font-size:12.5px;color:var(--mute)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);gap:0}nav{position:static;display:flex;flex-wrap:wrap;margin-top:8px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../"><img src="../bethel-icon.svg" alt="">bethel</a><a class="dl" href="../download/">Baixar</a></header>
+<div class="grid">
+<nav><a href="#inicio">Primeiros passos</a><a href="#cenas">Cenas e nós</a><a href="#scripts">Scripts</a><a href="#exportar">Exportar</a><a href="#agentes">Agentes de IA</a></nav>
+<main>
+<h1>Documentação</h1>
+<p>O essencial para fazer o primeiro jogo.</p>
+
+<h2 id="inicio">Primeiros passos</h2>
+<ol>
+<li>Baixe a Bethel na <a href="../download/">página de download</a> e instale. No Linux, extraia e rode <code>./install.sh</code>.</li>
+<li>Abra o editor e clique em <b>Criar</b>. Escolha uma pasta vazia e um nome.</li>
+<li>Em <b>Cena</b>, escolha <b>Cena 2D</b> ou <b>Cena 3D</b>. Salve com <code>Ctrl+S</code>.</li>
+<li>Pressione <code>F5</code> para rodar o jogo. Na primeira vez, confirme a cena atual como principal.</li>
+</ol>
+
+<h2 id="cenas">Cenas e nós</h2>
+<p>Um <b>nó</b> faz uma coisa: desenha uma imagem, toca um som, detecta uma colisão. Uma <b>cena</b> é uma árvore de nós salva em um arquivo. Cenas podem ser colocadas dentro de outras, então um inimigo feito uma vez aparece quantas vezes você quiser.</p>
+<pre><code>Jogador (CharacterBody2D)
+├─ Sprite2D
+├─ CollisionShape2D
+└─ Camera2D</code></pre>
+<p>Para adicionar um nó, selecione o pai e pressione <code>Ctrl+A</code>.</p>
+
+<h2 id="scripts">Scripts</h2>
+<p>Selecione um nó, clique em <b>Anexar script</b> e use este para andar e pular em 2D:</p>
+<pre><code>extends CharacterBody2D
+
+const VELOCIDADE := 300.0
+const PULO := -450.0
+
+func _physics_process(delta):
+    if not is_on_floor():
+        velocity += get_gravity() * delta
+    if is_on_floor() and Input.is_action_just_pressed("ui_accept"):
+        velocity.y = PULO
+    velocity.x = Input.get_axis("ui_left", "ui_right") * VELOCIDADE
+    move_and_slide()</code></pre>
+<p><b>Sinais</b> avisam que algo aconteceu. Um botão emite <code>pressed</code>; uma área emite <code>body_entered</code>. Conecte pelo painel <b>Nó</b> ou pelo código:</p>
+<pre><code>$Moeda.body_entered.connect(func(corpo): $Moeda.queue_free())</code></pre>
+
+<h2 id="exportar">Exportar</h2>
+<ol>
+<li>Em <b>Editor → Gerenciar modelos de exportação</b>, baixe os modelos da sua versão.</li>
+<li>Em <b>Projeto → Exportar</b>, adicione a plataforma.</li>
+<li>Clique em <b>Exportar projeto</b>.</li>
+</ol>
+<p>Android precisa do Android SDK. iOS precisa de um Mac com Xcode. Consoles exigem registro na fabricante e uma empresa de portabilidade.</p>
+
+<h2 id="agentes">Agentes de IA e automação</h2>
+<p>Cenas (<code>.tscn</code>), scripts (<code>.gd</code>) e configurações são texto, então um assistente pode ler e editar o projeto diretamente. A engine também roda sem janela:</p>
+<pre><code>bethel --headless --path ./jogo --script res://testes.gd
+bethel --headless --path ./jogo --export-release "Linux" ./saida/jogo</code></pre>
+<p>O script passado a <code>--script</code> precisa estender <code>SceneTree</code> e chamar <code>quit()</code> ao terminar.</p>
+</main>
+</div>
+<footer><span>© 2026 Rabts</span><a href="../licencas/">Créditos</a></footer>
+</body>
+</html>

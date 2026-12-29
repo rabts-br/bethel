@@ -1,4 +1,4 @@
-/* idiomas, física, shaders, telas. O 3D está em scene.js. */
+/* idiomas, versões e entradas. O 3D está em story.js e physics.js. */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -27,6 +27,8 @@ nav3:'Descargar',early:'Descargar',dl:'Descargar Bethel',gPlay:'▶ Jugar ahora'
 nav1:'Creación',hint:'Desplázate para dar vida al personaje ↓',c1t:'Esqueleto',c1:'Cada hueso en su sitio. Es lo que moverá al personaje.',c2t:'Wireframe',c2:'La malla envuelve el esqueleto y sigue cada articulación.',c3t:'Volumen',c3:'Importa modelos glTF, FBX o Blender directo al proyecto.',c4t:'Textura',c4:'Materiales y color, con el resultado al instante.',c5t:'Animación',c5:'Cobra vida. Mueve el ratón y mira hacia dónde mira.',c6t:'Dentro del juego.',coins:'Monedas',keys:'Desplázate para mirar, o juega: ← → andar · espacio saltar · K voltereta · J luchar',bAtk:'Luchar',bFlip:'Girar',bJump:'Saltar',plS2:'Crea el juego una vez y llévalo a ordenador, móvil, navegador, realidad virtual y consola.',conT:'Consolas',conS:'Publicar en consola exige registro de desarrollador con el fabricante y una empresa de portabilidad. No viene en la descarga.',tm:'Las marcas y logos pertenecen a sus dueños. Personaje: Microsoft Rocketbox (MIT). Escenario: Poly Haven (CC0).'};
 const PT = {cmdNight:'> ajustando o sol… pronto',cmdRain:'> adicionando chuva… pronto',cmdDry:'> abrindo o céu… pronto',cmdDay:'> trazendo o dia de volta… pronto',cmdDrop:'> criando 25 corpos rígidos… pronto',cmdNeon:'> novo material no cristal… pronto'};
 $$('[data-i18n]').forEach(e => PT[e.dataset.i18n] = e.innerHTML);
+Object.assign(EN, {"nav3": "Features", "nav5": "Documentation", "more": "Keep scrolling ↓", "s1t": "Scenes and <em>nodes</em>.", "s1": "Everything is built from small pieces. Group nodes into a scene, save it and reuse it: a character, a menu, a whole level.", "s1a": "Scenes inside scenes, with no limit", "s1b": "Signals connect pieces without tying the code together", "s1c": "Resources for items, enemies and game data", "s2t": "Code, <em>directly</em>.", "s2": "GDScript is short, readable and built into the editor. When you need maximum performance, write extensions in C++.", "s2a": "Debugger, profiler and errors in the same window", "s2b": "Optional typing and autocomplete", "s2c": "Changes applied while the game is running", "g1t": "Dedicated 2D", "g1": "Real pixel coordinates, tile maps, 2D skeletons, lights and shadows, particles.", "g2t": "Full 3D", "g2": "Physically based materials, global illumination, volumetric fog, mesh terrain and skeletal animation.", "g3t": "Virtual and augmented reality", "g3": "OpenXR included, with hand and controller tracking.", "g4t": "Audio", "g4": "Buses, real-time effects and positional sound.", "g5t": "Interface", "g5": "Controls that adapt to any screen, themes and built-in translation.", "g6t": "Multiplayer", "g6": "High-level networking with remote calls and scene synchronisation.", "s3t": "Made for <em>agents</em>.", "s3": "Projects, scenes and scripts are text files, and the engine runs without a window. An AI assistant can write, test and export the game from the command line.", "s3a": "Headless mode for automated tests", "s3b": "Command-line export, ready for build pipelines", "p1": "Editor and games", "p2": "Editor and games", "p3": "Editor and games", "p4": "Games in the browser", "p5": "Phone and tablet", "p6": "Export from a Mac", "p7": "Linux version", "p8": "Virtual reality", "dT": "Learn by <em>doing</em>.", "dS": "From the first project to the published game.", "d1t": "Getting started", "d1": "Install, create a project and run your first scene.", "d2t": "Scenes and nodes", "d2": "The core idea of Bethel, in a few minutes.", "d3t": "Scripts", "d3": "Movement, player input and signals.", "d4t": "Export", "d4": "Build your game for desktop, mobile and web.", "relT": "Latest versions", "qT": "Frequently asked questions", "q1": "Is Bethel free?", "a1": "Yes. Downloading and using it costs nothing, and there is no fee per game sold.", "q2": "Can I sell my game?", "a2": "Yes. The game is yours, commercial use included.", "q3": "Do I need to know how to code?", "a3": "It helps, but you can start without it. GDScript is simple and the documentation starts from zero.", "q4": "Does it run on a modest computer?", "a4": "The editor is light. There is a compatibility renderer for older machines.", "q5": "How do I get updates?", "a5": "Every new version, stable or preview, shows up on the download page."});
+Object.assign(ES, {"nav3": "Funciones", "nav5": "Documentación", "more": "Sigue bajando ↓", "s1t": "Escenas y <em>nodos</em>.", "s1": "Todo se arma con piezas pequeñas. Une nodos en una escena, guárdala y reutilízala: un personaje, un menú, un nivel entero.", "s1a": "Escenas dentro de escenas, sin límite", "s1b": "Las señales conectan las piezas sin atar el código", "s1c": "Recursos para objetos, enemigos y datos del juego", "s2t": "Código <em>directo</em>.", "s2": "GDScript es corto, legible y está integrado en el editor. Para el máximo rendimiento, escribe extensiones en C++.", "s2a": "Depurador, perfilador y errores en la misma ventana", "s2b": "Tipado opcional y autocompletado", "s2c": "Cambios aplicados con el juego en marcha", "g1t": "2D dedicado", "g1": "Coordenadas en píxeles reales, mapas de bloques, huesos 2D, luces y sombras, partículas.", "g2t": "3D completo", "g2": "Materiales físicos, iluminación global, niebla volumétrica, terrenos de malla y animación por esqueleto.", "g3t": "Realidad virtual y aumentada", "g3": "OpenXR incluido, con seguimiento de manos y mandos.", "g4t": "Audio", "g4": "Canales, efectos en tiempo real y sonido posicional.", "g5t": "Interfaz", "g5": "Controles que se adaptan a cualquier pantalla, temas y traducción integrada.", "g6t": "Multijugador", "g6": "Red de alto nivel con llamadas remotas y sincronización de escenas.", "s3t": "Hecha para <em>agentes</em>.", "s3": "Proyectos, escenas y scripts son archivos de texto, y el motor funciona sin ventana. Un asistente de IA puede escribir, probar y exportar el juego desde la línea de comandos.", "s3a": "Modo sin interfaz para pruebas automáticas", "s3b": "Exportación por comando, lista para integración continua", "p1": "Editor y juegos", "p2": "Editor y juegos", "p3": "Editor y juegos", "p4": "Juegos en el navegador", "p5": "Móvil y tableta", "p6": "Exporta desde un Mac", "p7": "Versión Linux", "p8": "Realidad virtual", "dT": "Aprende <em>haciendo</em>.", "dS": "Del primer proyecto al juego publicado.", "d1t": "Primeros pasos", "d1": "Instala, crea un proyecto y ejecuta tu primera escena.", "d2t": "Escenas y nodos", "d2": "La idea central de Bethel, en pocos minutos.", "d3t": "Scripts", "d3": "Movimiento, entrada del jugador y señales.", "d4t": "Exportar", "d4": "Genera el juego para ordenador, móvil y web.", "relT": "Últimas versiones", "qT": "Preguntas frecuentes", "q1": "¿Bethel es gratis?", "a1": "Sí. Descargarla y usarla no cuesta nada, y no se cobra por juego vendido.", "q2": "¿Puedo vender mi juego?", "a2": "Sí. El juego es tuyo, incluso para uso comercial.", "q3": "¿Necesito saber programar?", "a3": "Ayuda, pero puedes empezar sin saber. GDScript es sencillo y la documentación parte de cero.", "q4": "¿Funciona en un ordenador modesto?", "a4": "El editor es ligero. Hay un modo de renderizado compatible para equipos antiguos.", "q5": "¿Cómo recibo las actualizaciones?", "a5": "Cada versión nueva, estable o de pruebas, aparece en la página de descarga."});
 const DICT = {pt: PT, en: EN, es: ES};
 let stored; try { stored = localStorage.getItem('lang'); } catch (e) {}
 let lang = [new URLSearchParams(location.search).get('lang'), stored, (navigator.language || 'en').slice(0, 2)].find(l => DICT[l]) || 'en';
@@ -61,133 +63,20 @@ const fit = (cv, max = 1.5) => {
   return {W, H, d};
 };
 
-/* ---------- física ---------- */
+/* ---------- últimas versões publicadas ---------- */
 (() => {
-  const cv = $('#phys'), cx = cv.getContext('2d'), colors = ['#0b0b0f','#8b7bff','#ff6b81','#ffd23f','#39c98a'];
-  let W, H, bodies = [], g = 1400, held = null, p = {x:0, y:0, px:0, py:0};
-  const size = () => { const s = fit(cv, 2); W = s.W; H = s.H; cx.setTransform(s.d, 0, 0, s.d, 0, 0); };
-  const spawn = (x, y) => {
-    if (bodies.length >= 60) bodies.shift();
-    bodies.push({x, y, vx: (Math.random() - .5) * 300, vy: 0, r: 16 + Math.random() * (W < 600 ? 14 : 28), a: 0, c: colors[Math.random() * 5 | 0], sq: Math.random() < .5});
-  };
-  size();
-  for (let i = 0, n = W < 600 ? 14 : 30; i < n; i++) spawn(40 + Math.random() * (W - 80), Math.random() * H * .6);
-  addEventListener('resize', size);
-  const at = e => { const r = cv.getBoundingClientRect(); p.x = e.clientX - r.left; p.y = e.clientY - r.top; };
-  cv.onpointerdown = e => {
-    at(e); p.px = p.x; p.py = p.y;
-    held = [...bodies].reverse().find(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 6) || null;
-    if (!held) spawn(p.x, p.y);
-    cv.setPointerCapture(e.pointerId);
-  };
-  cv.onpointermove = at;
-  cv.onpointerup = cv.onpointercancel = () => held = null;
-  const gBtn = (id, v) => $(id).onclick = () => { g = v; $('#gDown').setAttribute('aria-pressed', v > 0); $('#gZero').setAttribute('aria-pressed', v === 0); };
-  gBtn('#gDown', 1400); gBtn('#gZero', 0);
-  $('#boom').onclick = () => bodies.forEach(b => { const dx = b.x - W / 2, dy = b.y - H * .9, d = Math.hypot(dx, dy) || 1; b.vx += dx / d * 900; b.vy += dy / d * 900 - 300; });
-  loop(cv, dt => {
-    for (const b of bodies) {
-      if (b === held) { b.vx = (p.x - b.x) / dt * .5; b.vy = (p.y - b.y) / dt * .5; b.x = p.x; b.y = p.y; continue; }
-      b.vy += g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.vx * dt / b.r;
-      if (b.x < b.r) { b.x = b.r; b.vx *= -.7; }
-      if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -.7; }
-      if (b.y < b.r) { b.y = b.r; b.vy *= -.7; }
-      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -.55; b.vx *= .985; }
-    }
-    for (let k = 0; k < 2; k++)
-      for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
-        const a = bodies[i], b = bodies[j], dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, q = dx * dx + dy * dy;
-        if (q >= min * min || !q) continue;
-        const d = Math.sqrt(q), nx = dx / d, ny = dy / d, over = (min - d) / 2;
-        a.x -= nx * over; a.y -= ny * over; b.x += nx * over; b.y += ny * over;
-        const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-        if (rv < 0) { const j2 = rv * .8; a.vx += nx * j2; a.vy += ny * j2; b.vx -= nx * j2; b.vy -= ny * j2; }
-      }
-    cx.clearRect(0, 0, W, H);
-    for (const b of bodies) {
-      cx.save(); cx.translate(b.x, b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.beginPath();
-      if (b.sq && cx.roundRect) cx.roundRect(-b.r * .86, -b.r * .86, b.r * 1.72, b.r * 1.72, b.r * .3); else cx.arc(0, 0, b.r, 0, 7);
-      cx.fill(); cx.fillStyle = 'rgba(255,255,255,.75)'; cx.fillRect(b.r * .2, -b.r * .12, b.r * .4, b.r * .24); cx.restore();
-    }
-  });
-})();
-
-/* ---------- telas: corrida com pulo duplo e moedas ---------- */
-(() => {
-  const cv = $('#mini'), cx = cv.getContext('2d'), device = $('#device'), stage = cv.closest('.light');
-  let W = 640, H = 360, u = 36, y = 0, vy = 0, jumps = 0, want = 0, score = 0, best = 0, human = 0;
-  let coins = [], blocks = [], pops = [], next = 0, hit = 0, dist = 0, visible = false;
-  try { best = +localStorage.getItem('runBest') || 0; } catch (e) {}
-  $('#mBest').textContent = best;
-  const size = () => {
-    const d = Math.min(devicePixelRatio || 1, 2);
-    W = cv.clientWidth || 640; H = cv.clientHeight || 360; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
-    u = Math.max(18, Math.min(W, H) / 10); coins = []; blocks = []; next = 0;
-  };
-  new ResizeObserver(size).observe(cv); size();
-  const setScore = n => {
-    score = n; $('#mScore').textContent = n;
-    if (human && n > best) { best = n; $('#mBest').textContent = n; try { localStorage.setItem('runBest', n); } catch (e) {} }
-  };
-  /* o toque fica guardado por um instante, então apertar um pouco antes de cair no chão também vale */
-  const press = () => { if (human <= 0) setScore(0); human = 8; want = .15; };
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
-  addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'ArrowUp') && visible && !e.target.closest('button,select,input,a')) { e.preventDefault(); press(); } });
-  new IntersectionObserver(e => visible = e[0].isIntersecting, {threshold: .5}).observe(cv);
-  $$('#devs button').forEach(b => b.onclick = () => { device.className = 'device ' + b.dataset.d; $$('#devs button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
-  const spawn = () => {
-    const x = W + u * 2, high = Math.random() < .5;
-    if (Math.random() < .42) {
-      blocks.push({x, h: u * (.8 + Math.random() * .7)});
-      for (let i = -1; i <= 1; i++) coins.push({x: x + i * u * 1.1, y: u * (3.4 - Math.abs(i) * .5)});
-    } else for (let i = 0; i < 4; i++) coins.push({x: x + i * u * 1.1, y: high ? u * 2.8 : u * .5});
-    next = u * (8 + Math.random() * 4);
-  };
-  loop(cv, (dt, t) => {
-    const gy = H * .86, px = W * .22, speed = u * 7.5;
-    human = Math.max(0, human - dt); want = Math.max(0, want - dt); hit = Math.max(0, hit - dt);
-    dist += speed * dt; next -= speed * dt; if (next <= 0) spawn();
-    blocks.forEach(b => b.x -= speed * dt); coins.forEach(c => c.x -= speed * dt);
-    /* demonstração: sem jogador, o herói pula sozinho */
-    if (human <= 0) {
-      const b = blocks.find(b => b.x > px && b.x - px < u * 2.2), c = coins.find(c => c.y > u * 2 && c.x > px && c.x - px < u * 1.4);
-      if ((b || c) && y === 0) want = .1;
-    }
-    if (want > 0 && jumps < 2) { vy = u * (jumps ? 13 : 16); jumps++; want = 0; }
-    vy -= u * 44 * dt; y += vy * dt;
-    if (y <= 0) { y = 0; vy = 0; jumps = 0; }
-    /* moedas: coleta pela distância entre os centros */
-    coins = coins.filter(c => {
-      if (Math.hypot(c.x - (px + u / 2), c.y - (y + u / 2)) < u * .95) { setScore(score + 1); pops.push({x: c.x, y: c.y, a: 1}); return false; }
-      return c.x > -u;
-    });
-    blocks = blocks.filter(b => b.x > -u * 2);
-    for (const b of blocks) if (!hit && px + u * .8 > b.x && px + u * .2 < b.x + u && y < b.h - u * .15) { hit = 1; if (human > 0) setScore(Math.max(0, score - 3)); }
-
-    const sky = cx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#171450'); sky.addColorStop(1, '#ff7f8f');
-    cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
-    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.arc(W * .74, H * .28, u * 1.2, 0, 7); cx.fill();
-    [['#4b2f86', .62, .2, 12], ['#2c2064', .72, .45, 8], ['#171241', .82, .8, 5]].forEach(([color, at, k, w]) => {
-      cx.fillStyle = color; cx.beginPath(); cx.moveTo(0, H);
-      for (let x = 0; x <= W + 16; x += 16) { const a = (x + dist * k) / (u * w) * 6.283; cx.lineTo(x, H * at - (Math.sin(a) + Math.sin(a * 2.3) * .4) * u * .7); }
-      cx.lineTo(W, H); cx.fill();
-    });
-    cx.fillStyle = '#0c0a26'; cx.fillRect(0, gy, W, H - gy);
-    cx.fillStyle = '#39c98a'; cx.fillRect(0, gy, W, u * .18);
-    cx.fillStyle = '#231d55'; for (let x = -(dist % (u * 2)); x < W; x += u * 2) cx.fillRect(x, gy + u * .5, u, u * .18);
-    cx.fillStyle = '#ff3d7f'; blocks.forEach(b => cx.fillRect(b.x, gy - b.h, u, b.h));
-    coins.forEach(c => {
-      cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.ellipse(c.x, gy - c.y, u * (.08 + .22 * Math.abs(Math.cos(t * 4 + c.x / 90))), u * .3, 0, 0, 7); cx.fill();
-    });
-    pops = pops.filter(p => (p.a -= dt * 2.5) > 0);
-    cx.font = `700 ${u * .7}px monospace`; cx.fillStyle = '#fff';
-    pops.forEach(p => { cx.globalAlpha = p.a; cx.fillText('+1', p.x - speed * (1 - p.a) * .4, gy - p.y - (1 - p.a) * u * 2); });
-    cx.globalAlpha = hit && Math.sin(t * 30) > 0 ? .35 : 1;
-    const top = gy - y - u;
-    cx.fillStyle = '#8b7bff'; cx.beginPath(); cx.roundRect ? cx.roundRect(px, top, u, u, u * .25) : cx.rect(px, top, u, u); cx.fill();
-    cx.fillStyle = '#fff'; cx.fillRect(px + u * .5, top + u * .25, u * .12, u * .25); cx.fillRect(px + u * .72, top + u * .25, u * .12, u * .25);
-    cx.globalAlpha = 1;
-  });
+  const box = $('#rel'), list = $('#relL');
+  fetch('/download/manifest.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).then(m => {
+    const items = [m.stable, m.preview].filter(Boolean);
+    if (!items.length) return;
+    list.replaceChildren(...items.map(v => {
+      const li = document.createElement('li'), link = document.createElement('a');
+      link.href = 'download/';
+      link.append(Object.assign(document.createElement('b'), {textContent: 'Bethel ' + v.version}), Object.assign(document.createElement('span'), {textContent: v.date}));
+      li.append(link); return li;
+    }));
+    box.hidden = false;
+  }).catch(() => {});
 })();
 
 /* ---------- entradas com GSAP ---------- */
@@ -196,5 +85,5 @@ if (window.gsap && !calm) {
   gsap.from('.intro>*', {y: 30, autoAlpha: 0, duration: .9, stagger: .08, ease: 'expo.out'});
   const rise = (targets, trigger) => gsap.from(targets, {scrollTrigger: {trigger, start: 'top 85%'}, y: 50, autoAlpha: 0, duration: .8, stagger: .08, ease: 'power3.out'});
   $$('.light h2,.end h2').forEach(h => rise(h, h));
-  rise('.cards article', '.cards'); rise('.box', '.box'); rise('.stage', '.stage');
+  $$('.cards').forEach(c => rise(c.children, c)); $$('.feat').forEach(f => rise(f.children, f)); rise('.trio article', '.trio'); rise('.tiles li', '.tiles');
 }
