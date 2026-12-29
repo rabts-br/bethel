@@ -51,7 +51,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - name: Código-fonte + marca Bethel
-        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons
+        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons zstandard
       - name: Compilar
         working-directory: src
         run: |
@@ -131,7 +131,7 @@ jobs:
         with: { python-version: "3.x" }
       - name: Código-fonte + marca Bethel
         shell: bash
-        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons
+        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons zstandard
       - name: Dependências do Linux
         if: startsWith(matrix.t.name, 'linux')
         run: |
@@ -189,7 +189,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.x" }
       - name: Código-fonte + marca Bethel
-        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons
+        run: bash engine/ci/source.sh "${{ matrix.version }}" && pip install -q scons zstandard
       - name: Vulkan
         if: matrix.platform == 'ios'
         run: curl -sSfL https://github.com/KhronosGroup/MoltenVK/releases/latest/download/MoltenVK-macos.tar | tar x
