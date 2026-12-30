@@ -53,7 +53,8 @@ for channel, rel in (("stable", stable), ("preview", preview)):
     lines = get(assets["SHA256SUMS"]["browser_download_url"]).read().decode().splitlines()
     files = []
     for digest, name in (line.split() for line in lines):
-        if name not in assets or name != pathlib.Path(name).name:
+        # BUILD e MODELOS são marcas internas, não são downloads
+        if name in ("BUILD", "MODELOS") or name not in assets or name != pathlib.Path(name).name:
             continue
         dest = folder / name
         mark = folder / f".{name}.sha256"   # soma do arquivo que está no disco
