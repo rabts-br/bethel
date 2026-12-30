@@ -80,12 +80,11 @@ jobs:
         if: matrix.target.name == 'web'
         uses: emscripten-core/setup-emsdk@v16
         with: { version: "6.0.12" }
-      - name: Acessibilidade e ANGLE
+      - name: Acessibilidade
         if: matrix.target.name != 'web'
         shell: bash
         run: |
           cd src && python misc/scripts/install_accesskit.py
-          [ "${{ matrix.target.name }}" = "linux" ] || python misc/scripts/install_angle.py
       - name: Direct3D 12 (Windows)
         if: matrix.target.name == 'windows'
         shell: bash
@@ -98,6 +97,8 @@ jobs:
         working-directory: src
         run: |
           flags="platform=${{ matrix.target.platform }} production=yes debug_symbols=no"
+          # o ANGLE pronto não liga com o compilador destas máquinas
+          [ "${{ matrix.target.name }}" = "windows" -o "${{ matrix.target.name }}" = "macos" ] && flags="$flags angle=no"
           # o runner do Linux não tem memória para otimização no link
           [ "${{ matrix.target.name }}" != "macos" ] && flags="$flags lto=none"
           [ "${{ matrix.target.name }}" = "macos" ] && flags="$flags vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"

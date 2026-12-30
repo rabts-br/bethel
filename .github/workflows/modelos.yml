@@ -12,7 +12,7 @@ on:
       only:
         description: "O que compilar"
         type: choice
-        options: [tudo, android, windows-x86_32]
+        options: [tudo, android, faltantes]    # faltantes: Windows 32 bits/ARM e visionOS
         default: tudo
       libs_run:
         description: "Número de uma execução anterior para reaproveitar as bibliotecas do Android"
@@ -47,7 +47,7 @@ jobs:
 
   android-libs:
     needs: detect
-    if: needs.detect.outputs.versions != '[]' && !inputs.libs_run && inputs.only != 'windows-x86_32'
+    if: needs.detect.outputs.versions != '[]' && !inputs.libs_run && inputs.only != 'faltantes'
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +75,7 @@ jobs:
 
   android:
     needs: [detect, android-libs]
-    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' && inputs.only != 'windows-x86_32' }}
+    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' && inputs.only != 'faltantes' }}
     strategy:
       fail-fast: false
       matrix:
@@ -135,7 +135,7 @@ jobs:
         target: [template_release, template_debug]
     runs-on: ${{ matrix.t.os }}
     env:
-      SKIP: ${{ inputs.only == 'windows-x86_32' && matrix.t.name != 'windows-x86_32' }}
+      SKIP: ${{ inputs.only == 'faltantes' && !startsWith(matrix.t.name, 'windows') }}
     steps:
       - if: env.SKIP != 'true'
         uses: actions/checkout@v4
@@ -177,10 +177,9 @@ jobs:
               cp bin/*.linuxbsd.$t.arm32 "$out/linux_$d.arm32" ;;
             windows-*)
               a=${{ matrix.t.name }}; a=${a#windows-}
-              python misc/scripts/install_d3d12_sdk_windows.py; python misc/scripts/install_accesskit.py; python misc/scripts/install_angle.py
-              # o ANGLE pronto para 32 bits não liga com o compilador desta máquina
-              if [ "$a" = x86_32 ]; then flags="$flags angle=no"; fi
-              scons platform=windows arch=$a $flags -j4
+              python misc/scripts/install_d3d12_sdk_windows.py; python misc/scripts/install_accesskit.py
+              # o ANGLE pronto não liga com o compilador desta máquina
+              scons platform=windows arch=$a angle=no $flags -j4
               cp bin/*.windows.$t.$a.exe "$out/windows_${d}_$a.exe"; cp bin/*.windows.$t.$a.console.exe "$out/windows_${d}_${a}_console.exe" ;;
             web-dlink)
               scons platform=web dlink_enabled=yes $flags -j4; cp bin/*.web.$t.*.zip "$out/web_dlink_$d.zip" ;;
@@ -193,12 +192,12 @@ jobs:
 
   apple-libs:
     needs: detect
-    if: needs.detect.outputs.versions != '[]' && inputs.only != 'android' && inputs.only != 'windows-x86_32'
+    if: needs.detect.outputs.versions != '[]' && inputs.only != 'android'
     strategy:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(needs.detect.outputs.versions) }}
-        platform: [ios, visionos]
+        platform: ${{ fromJSON(inputs.only == 'faltantes' && '["visionos"]' || '["ios","visionos"]') }}
         target: [template_release, template_debug]
     runs-on: macos-26-intel
     timeout-minutes: 350
@@ -218,19 +217,22 @@ jobs:
           [ "${{ matrix.platform }}" = ios ] && flags="$flags vulkan_sdk_path=$GITHUB_WORKSPACE/MoltenVK/MoltenVK/static/MoltenVK.xcframework"
           jobs=$(sysctl -n hw.ncpu)
           scons $flags arch=arm64 -j$jobs
-          scons $flags arch=arm64 simulator=yes -j$jobs
-          if [ "${{ matrix.platform }}" = ios ]; then scons $flags arch=x86_64 simulator=yes -j$jobs; fi
+          # o simulador do visionOS não compila no código original (módulo de XR pede Metal): fica só o aparelho
+          if [ "${{ matrix.platform }}" = ios ]; then
+            scons $flags arch=arm64 simulator=yes -j$jobs
+            scons $flags arch=x86_64 simulator=yes -j$jobs
+          fi
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.version }}--apple-lib--${{ matrix.platform }}-${{ matrix.target }}", path: "src/bin/*.a", retention-days: 3 }
 
   apple:
     needs: [detect, apple-libs]
-    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' }}
+    if: ${{ !cancelled() && needs.detect.outputs.versions != '[]' && inputs.only != 'android' }}
     strategy:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(needs.detect.outputs.versions) }}
-        platform: [ios, visionos]
+        platform: ${{ fromJSON(inputs.only == 'faltantes' && '["visionos"]' || '["ios","visionos"]') }}
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
