@@ -14,7 +14,7 @@ Windows (PowerShell):
 O script confere o SHA-256, não pede administrador e imprime o caminho do executável:
 ./bethel/bethel (Linux) ou .\bethel\Bethel_console.exe (Windows).
 `--templates` / `-Templates` baixa os modelos de exportação (só precisa para gerar o jogo pronto).
-macOS: ainda não publicado.
+macOS: o script ainda não cobre; baixe o .dmg em https://bethel.rabts.com/download/
 
 Sem o script: https://bethel.rabts.com/download/manifest.json lista cada arquivo com url, size e sha256.
 Depois de extrair, crie um arquivo vazio `_sc_` ao lado do executável (modo portátil).
