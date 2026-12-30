@@ -96,6 +96,16 @@ func _gravar(caminho: String, dados: PackedByteArray, substituir: bool) -> Strin
 
 # ---------- Loja Bethel ----------
 
+func _conectar(http: HTTPClient, destino: String, porta: int, tls: TLSOptions, prazo: int) -> bool:
+	if http.connect_to_host(destino, porta, tls) != OK:
+		return false
+	var limite: int = Time.get_ticks_msec() + prazo
+	while http.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING] and Time.get_ticks_msec() < limite:
+		http.poll()
+		OS.delay_msec(20)
+	return http.get_status() == HTTPClient.STATUS_CONNECTED
+
+
 func _baixar(url: String) -> PackedByteArray:
 	var tls: bool = url.begins_with("https://")
 	var resto: String = url.get_slice("://", 1)
@@ -105,14 +115,15 @@ func _baixar(url: String) -> PackedByteArray:
 	if servidor.contains(":"):
 		porta = int(servidor.get_slice(":", 1))
 		servidor = servidor.get_slice(":", 0)
-	var http := HTTPClient.new()
-	if http.connect_to_host(servidor, porta, TLSOptions.client() if tls else null) != OK:
-		return PackedByteArray()
 	var limite: int = Time.get_ticks_msec() + 60000
-	while http.get_status() in [HTTPClient.STATUS_RESOLVING, HTTPClient.STATUS_CONNECTING] and Time.get_ticks_msec() < limite:
-		http.poll()
-		OS.delay_msec(20)
-	if http.get_status() != HTTPClient.STATUS_CONNECTED or http.request(HTTPClient.METHOD_GET, caminho, ["User-Agent: Bethel"]) != OK:
+	# IPv4 primeiro: há redes em que o endereço IPv6 não responde e a conexão fica presa nele
+	var http := HTTPClient.new()
+	var ipv4: String = IP.resolve_hostname(servidor, IP.TYPE_IPV4)
+	if ipv4.is_empty() or not _conectar(http, ipv4, porta, TLSOptions.client(null, servidor) if tls else null, 8000):
+		http = HTTPClient.new()
+		if not _conectar(http, servidor, porta, TLSOptions.client() if tls else null, 40000):
+			return PackedByteArray()
+	if http.request(HTTPClient.METHOD_GET, caminho, ["User-Agent: Bethel", "Host: " + servidor]) != OK:
 		return PackedByteArray()
 	while http.get_status() == HTTPClient.STATUS_REQUESTING and Time.get_ticks_msec() < limite:
 		http.poll()
